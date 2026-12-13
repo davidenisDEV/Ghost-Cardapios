@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost Macros</title>
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand"><img src="../icons/icon128.png" alt=""><div><h1>Ghost Macros</h1><p>Macros rápidas para implementação</p></div></div>
+      <button id="newMacro" class="secondary" type="button">+ Nova macro</button>
+    </header>
+
+    <nav class="tabs" aria-label="Seções">
+      <button class="tab active" data-tab="macros" type="button">Macros</button>
+      <button class="tab" data-tab="settings" type="button">Configurações</button>
+      <button class="tab" data-tab="backup" type="button">Backup</button>
+    </nav>
+
+    <section id="tab-macros" class="tab-panel active">
+      <form id="macroForm">
+        <input id="originalTrigger" type="hidden">
+        <div class="form-grid">
+          <div><label for="macroTrigger">Atalho</label><div class="trigger-input"><span>/</span><input id="macroTrigger" type="text" placeholder="anydesk" autocomplete="off" required></div></div>
+          <div><label for="macroCategory">Categoria</label><input id="macroCategory" type="text" list="categories" placeholder="SUPORTE"><datalist id="categories"></datalist></div>
+        </div>
+        <label for="macroText">Texto da macro</label>
+        <textarea id="macroText" rows="6" placeholder="Digite o texto que será inserido..." required></textarea>
+        <small>Use <code>{{cursor}}</code> para posicionar o cursor. Variáveis automáticas: <code>{{data}}</code>, <code>{{hora}}</code> e <code>{{site}}</code>.</small>
+        <div class="actions"><button id="cancelEdit" class="secondary hidden" type="button">Cancelar</button><button type="submit">Salvar macro</button></div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="list-section">
+        <div class="list-head"><div><h2>Macros cadastradas <span id="count"></span></h2></div><input id="search" type="search" placeholder="Buscar atalho, categoria ou texto..."></div>
+        <div id="categoryFilters" class="chips"></div>
+        <div id="macroList" class="macro-list"></div>
+      </section>
+    </section>
+
+    <section id="tab-settings" class="tab-panel">
+      <div class="panel-card"><h2>Gatilhos de expansão</h2><p>Escolha quais teclas podem substituir o atalho pela macro.</p>
+        <label class="check"><input type="checkbox" id="triggerSpace"> Espaço</label>
+        <label class="check"><input type="checkbox" id="triggerEnter"> Enter</label>
+        <label class="check"><input type="checkbox" id="triggerTab"> Tab</label>
+        <label class="check"><input type="checkbox" id="suggestionsEnabled"> Mostrar sugestões ao digitar /</label>
+        <div class="actions"><button id="saveSettings" type="button">Salvar configurações</button></div><p id="settingsStatus" class="status-line"></p>
+      </div>
+    </section>
+
+    <section id="tab-backup" class="tab-panel">
+      <div class="panel-card"><h2>Backup das macros</h2><p>Exporte suas macros e configurações para um arquivo JSON ou importe um backup.</p>
+        <div class="backup-actions"><button id="exportBackup" type="button">Exportar JSON</button><label class="file-btn">Importar JSON<input id="importBackup" type="file" accept="application/json,.json"></label></div>
+        <p id="backupStatus" class="status-line"></p>
+      </div>
+    </section>
+  </main>
+  <script src="defaults.js"></script>
+  <script src="manager.js"></script>
+</body>
+</html>

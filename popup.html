@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost Cardápios 1.3.0</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand-mark">G</div>
+      <div class="brand-copy">
+        <h1>GHOST <span>CARDÁPIOS</span></h1>
+        <p>Monitor de demandas · Ghosts</p>
+      </div>
+      <div class="header-meta">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Ativar tema escuro" title="Alternar tema claro/escuro">☾</button>
+        <span class="version">1.3.0</span>
+      </div>
+    </header>
+
+    <nav class="workspace-tabs" aria-label="Módulos Ghosts">
+      <button id="demandsTab" class="workspace-tab active" type="button" aria-selected="true">Demandas</button>
+      <button id="extractorTab" class="workspace-tab" type="button" aria-selected="false">Extrator</button>
+      <button id="macrosTab" class="workspace-tab" type="button" aria-selected="false">Macros</button>
+      <button id="advancedTab" class="workspace-tab" type="button" aria-selected="false">Avançado</button>
+    </nav>
+
+    <div id="demandWorkspace">
+    <section class="status-card">
+      <div class="status-line">
+        <span id="statusDot" class="dot"></span>
+        <div>
+          <strong id="statusTitle">Monitoramento pausado</strong>
+          <p id="connectionText">Abra a fila de produção do CW Engine.</p>
+        </div>
+      </div>
+      <button id="monitorToggle" class="primary-button" type="button">Ativar monitoramento</button>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Automação</h2>
+        <span class="section-note">Comportamento da fila</span>
+      </div>
+      <label class="setting-row">
+        <span><strong>Atribuir automaticamente</strong><small>Assume somente cards com status Livre.</small></span>
+        <input id="autoAssign" type="checkbox" class="switch">
+      </label>
+      <label class="setting-row">
+        <span><strong>Filtrar datas</strong><small>Hoje até o próximo dia útil.</small></span>
+        <input id="applyDateRange" type="checkbox" class="switch">
+      </label>
+      <label class="setting-row">
+        <span><strong>Filtrar status</strong><small>Pendente e Em andamento.</small></span>
+        <input id="applyStatuses" type="checkbox" class="switch">
+      </label>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Monitoramento</h2>
+        <span class="section-note">Atualização automática</span>
+      </div>
+      <label class="field-label" for="refreshSeconds">Recarregar página a cada</label>
+      <div class="input-with-suffix">
+        <input id="refreshSeconds" type="number" min="5" max="300" step="1" inputmode="numeric">
+        <span>segundos</span>
+      </div>
+      <p class="hint">A cada intervalo, a página recebe um refresh completo no mesmo endereço. O mínimo agora é 5 segundos. Uma interação recente pode adiar a recarga por alguns instantes, mas não bloqueá-la indefinidamente.</p>
+      <label class="select-row" for="perPage">
+        <span>Itens por página</span>
+        <select id="perPage">
+          <option value="keep">Manter configuração atual</option>
+          <option value="5">5 itens</option>
+          <option value="10">10 itens</option>
+          <option value="25">25 itens</option>
+          <option value="50">50 itens</option>
+          <option value="100">100 itens</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Notificações</h2>
+      </div>
+      <label class="setting-row compact">
+        <span><strong>Notificação do Windows</strong></span>
+        <input id="notify" type="checkbox" class="switch">
+      </label>
+      <label class="setting-row compact">
+        <span><strong>Alerta sonoro</strong></span>
+        <input id="sound" type="checkbox" class="switch">
+      </label>
+    </section>
+
+    <section class="history-section">
+      <div class="section-heading">
+        <h2>Atividade recente</h2>
+        <button id="clearHistory" class="text-button" type="button">Limpar</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <p class="empty-history">Nenhuma atividade registrada.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <button id="saveButton" class="save-button" type="button">Salvar configurações</button>
+      <button id="scanButton" class="scan-button" type="button">Verificar agora</button>
+      <p id="feedback" role="status" aria-live="polite"></p>
+      <small>Ghosts · Ferramentas para automações</small>
+    </footer>
+    </div>
+
+    <section id="extractorWorkspace" class="extractor-workspace hidden" aria-label="Extrator universal">
+      <iframe id="extractorFrame" title="Ghosts Universal Menu Extractor" loading="lazy"></iframe>
+    </section>
+
+    <section id="macrosWorkspace" class="extractor-workspace hidden" aria-label="Ghost Macros"><iframe id="macrosFrame" title="Ghost Macros" allow="clipboard-write"></iframe></section>
+    <section id="advancedWorkspace" class="advanced-workspace hidden" aria-label="Configurações avançadas">
+      <section class="section advanced-intro">
+        <div class="section-heading"><h2>Configurações avançadas</h2><span class="section-note">Distribuição e limites</span></div>
+        <p class="hint">As alterações são gravadas no armazenamento persistente do Chrome e continuam disponíveis após fechar e abrir o navegador. Mantenha a pasta da extensão no mesmo local ao atualizar.</p>
+        <p id="settingsSavedLabel" class="saved-meta">Ainda não há registro de salvamento nesta instalação.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-heading"><h2>Distribuição de demandas</h2><span class="section-note">Somente Pendentes e Livres</span></div>
+        <label class="field-label" for="maxAssignmentsPerCycle">Máximo de cardápios ativos por pessoa</label>
+        <select id="maxAssignmentsPerCycle" class="advanced-select">
+          <option value="1">1 cardápio</option>
+          <option value="2">2 cardápios</option>
+          <option value="3">3 cardápios</option>
+          <option value="5">5 cardápios</option>
+          <option value="10">10 cardápios</option>
+          <option value="20">20 cardápios</option>
+          <option value="0">Sem limite</option>
+        </select>
+        <p class="hint">Conta Pendentes + Em andamento por pessoa na fila filtrada. Se houver paginação detectada, a atribuição é pausada até ampliar a quantidade por página.</p>
+
+        <label class="field-label" for="assignees">Pessoas que podem receber demandas</label>
+        <textarea id="assignees" class="advanced-textarea" rows="4" spellcheck="false" placeholder="David Denis&#10;Nome de outro colaborador"></textarea>
+        <p class="hint">Informe um nome por linha, exatamente como aparece no CW Engine. A distribuição será feita em rodízio. David Denis usa o botão ME ATRIBUIR; outros nomes são escolhidos pelo seletor nativo de responsáveis. Se um nome não for localizado, a extensão registra o erro e não atribui a outra pessoa.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-heading"><h2>Comportamento seguro</h2></div>
+        <div class="advanced-info-row"><strong>Condição para atribuir</strong><span>Status = Pendente e responsável = Livre</span></div>
+        <div class="advanced-info-row"><strong>Responsável atual</strong><span>Nunca é substituído</span></div>
+        <div class="advanced-info-row"><strong>Repetição</strong><span>Bloqueio temporário por ID</span></div>
+        <p class="hint">O módulo normal não altera cardápios que já tenham alguém atribuído. O ANTI-MICA continua fora desta versão e permanece como Easter egg separado.</p>
+      </section>
+
+      <footer class="footer advanced-footer">
+        <button id="saveAdvancedButton" class="save-button" type="button">Salvar configurações avançadas</button>
+        <p id="advancedFeedback" role="status" aria-live="polite"></p>
+      </footer>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

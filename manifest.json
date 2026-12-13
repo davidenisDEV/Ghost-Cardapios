@@ -1,0 +1,157 @@
+{
+  "manifest_version": 3,
+  "name": "Ghosts | Ghost Cardápios",
+  "short_name": "Ghost Cardápios",
+  "version": "1.3.0",
+  "description": "Monitor de demandas do CW Engine, distribuição configurável e extrator universal de cardápios. Macros de atendimento.",
+  "permissions": [
+    "storage",
+    "notifications",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "downloads",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Ghosts 1.3.0",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://cw-engine-1.onrender.com/fluxo-de-trabalho/producao-de-cardapio*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://instadelivery.com.br/*",
+        "*://*.instadelivery.com.br/*"
+      ],
+      "js": [
+        "bridges/instadelivery_capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://eatfood.app/*",
+        "*://*.eatfood.app/*"
+      ],
+      "js": [
+        "bridges/eatfood_capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://youdelivery.com.br/*",
+        "*://*.youdelivery.com.br/*"
+      ],
+      "js": [
+        "bridges/youdelivery_capture.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://maisdeliveryapp.com.br/*",
+        "*://*.maisdeliveryapp.com.br/*"
+      ],
+      "js": [
+        "bridges/maisdelivery_capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://pedido.anota.ai/*",
+        "*://*.anota.ai/*"
+      ],
+      "js": [
+        "bridges/anotai_capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://menu.beefood.com.br/*"
+      ],
+      "js": [
+        "bridges/beefood_capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.deliverymuch.com.br/*",
+        "https://deliverymuch.com.br/*"
+      ],
+      "js": [
+        "scrapers/deliverymuch_bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.deliverymuch.com.br/*",
+        "https://deliverymuch.com.br/*"
+      ],
+      "js": [
+        "scrapers/deliverymuch_capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "*://deeliv.app/*",
+        "*://*.deeliv.app/*"
+      ],
+      "js": [
+        "bridges/deeliv_modal_bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "macros/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    }
+  ],
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "options_page": "macros/manager.html"
+}

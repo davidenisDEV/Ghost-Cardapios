@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ghosts - Extrator Universal</title>
+  <link rel="stylesheet" href="extrator.css" />
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="logoMark" aria-hidden="true"><img src="icons/icon128.png" alt="" /></div>
+      <div class="heroText">
+        <h1>GHOSTS</h1>
+        <div class="subtitle">GHOST UNIVERSAL EXTRACTOR</div>
+        <span id="appVersion" class="versionPill">Ghost Extractor 1.1.0</span>
+      </div>
+    </section>
+
+    <section id="statusCard" class="statusCard detecting">
+      <span class="statusIcon">✓</span>
+      <div class="statusContent">
+        <div class="statusTitleRow"><strong id="statusTitle">Detectando plataforma...</strong></div>
+        <p id="statusDesc" class="statusDesc">Vou verificar a aba aberta automaticamente.</p>
+      </div>
+    </section>
+
+    <button id="btnExtrair" class="primaryBtn"><span class="rocket">↗</span><span><b>EXTRAIR E GERAR CSV</b><small>Iniciar extração do cardápio atual</small></span></button>
+    <button id="btnParar" class="stopBtn hidden">Parar extração</button>
+
+    <section id="resultDetails" class="resultDetails hidden" aria-label="Detalhes da extração">
+      <div class="resultDetailsHeader"><div class="resultDetailsCopy"><div class="resultDetailsLabel">Detalhes da extração</div><div id="resultDetailsSummary" class="resultDetailsSummary">Ver detalhes da extração</div></div><button id="resultDetailsToggle" class="resultDetailsToggle" type="button" aria-expanded="false" aria-controls="resultDetailsPanel"><span id="resultDetailsActionText">Ver detalhes</span><span id="resultDetailsChevron" class="resultDetailsChevron" aria-hidden="true">▾</span></button></div>
+      <div id="resultDetailsPanel" class="resultDetailsPanel hidden"><div id="coverageDetails" class="detailGroup hidden"><strong id="coverageDetailsTitle">Cobertura do catálogo</strong><ul id="coverageDetailsList"></ul></div><div id="noPriceDetails" class="detailGroup hidden"><strong id="noPriceDetailsTitle"></strong><ul id="noPriceDetailsList"></ul></div><div id="warningDetails" class="detailGroup hidden"><strong id="warningDetailsTitle"></strong><button type="button" id="copyWarningsBtn" class="copyWarningsBtn">Copiar todos os avisos</button><ul id="warningDetailsList"></ul></div></div>
+    </section>
+
+    <section id="failCard" class="failCard hidden"><div class="failTop"><strong>Plataforma não reconhecida</strong><span>Escolha uma plataforma manualmente ou abra um menu compatível.</span></div><div class="miniMark" aria-hidden="true"><img src="icons/icon128.png" alt="" /></div></section>
+
+
+    <section id="unknownSiteTools" class="controlCard hidden">
+      <div class="cardTitle"><span class="cardGlyph">✦</span> Criar extrator para site não reconhecido</div>
+      <p class="statusDesc">Analisa o DOM carregado, procura cards com nome, preço, descrição e foto e gera um diagnóstico, um código-base e um prompt técnico para completar o extrator.</p>
+      <button id="btnDiagnostico" class="primaryBtn" type="button"><span class="rocket">⌕</span><span><b>ANALISAR SITE E GERAR CÓDIGO</b><small>Não executa código externo automaticamente</small></span></button>
+      <p id="diagnosticStatus" class="statusDesc" aria-live="polite"></p>
+    </section>
+
+    <section class="controlCard">
+      <div class="cardTitle"><span class="cardGlyph">◎</span> Plataforma</div>
+      <select id="platform" class="field">
+        <option value="auto">Detectar automaticamente</option><option value="gdoor">GDoor Self-Service</option><option value="maisdelivery">Mais Delivery</option><option value="proteinup">ProteinUp Food</option><option value="inovardelivery">Inovar Delivery</option><option value="matafoomi">MataFoomi</option><option value="xmenu">XMenu</option><option value="texanobar">Texano Bar</option><option value="gesfood">GesFood</option><option value="nexpedidos">NexPedidos</option><option value="youdelivery">YouDelivery</option><option value="eatfood">EatFood</option><option value="7cincoo">7cincoo</option><option value="expressodelivery">Expresso Delivery / Pedido.app.br</option><option value="sjinformatica">SJ Informática / Delivery Interativo</option><option value="bigd">BigD</option><option value="gplustogo">Gplus ToGO</option><option value="mandarpedido">Mandar Pedido / Suitable</option><option value="meucardapio">MeuCardápio</option><option value="gomanda">Gomanda</option><option value="aiqfome">aiqfome</option><option value="alphi">Alphi</option><option value="brendi">Brendi</option><option value="grandchef">GrandChef</option><option value="ifood">iFood</option><option value="appsimpliza">AppSimpliza</option><option value="zesto">Zesto Menu</option><option value="sisfood">SisFood</option><option value="beefood">BeeFood</option><option value="deliverymuch">Delivery Much</option><option value="kodee">Kodee Online</option><option value="eflorista">eFlorista / Floricultura Helena</option><option value="sirruscook">Sirrus Cook</option><option value="compraqui">Compraqui / Movve Food</option><option value="diggy">Diggy Distribuidora</option><option value="menudino">MenuDino</option><option value="yooga">Yooga / Domínio próprio</option><option value="saipos">Saipos</option><option value="whatsapp">WhatsApp Catálogo</option><option value="instadelivery">InstaDelivery</option><option value="takeat">Takeat</option><option value="batataisfood">Batatais Food</option><option value="pedidosite">PedidoSite / ClienteFiel</option><option value="pedidos10">Pedidos10</option><option value="prefirodelivery">Prefiro Delivery</option><option value="pedicook">Pedicook</option><option value="anotai">Anota Aí</option><option value="goomer">Goomer</option><option value="olaclick">OláClick</option><option value="deeliv">Deeliv</option><option value="levilo">Levilo</option><option value="hubt">Hubt</option><option value="jotaja">JotaJá</option><option value="cardapiodigital">Cardápio Digital</option><option value="neemo">Neemo</option><option value="legacycw">Cardápio Web</option><option value="whatsmenu">WhatsMenu</option><option value="multipedidos">Pedir Delivery / MultiPedidos</option><option value="deliverydireto">Delivery Direto</option><option value="semola">Sêmola</option><option value="menuintegrado">Menu Integrado</option>
+        <option value="dguests">DGuests</option><option value="fastfood">FastFood / Cardapio.ai</option><option value="wabiz">Wabiz</option><option value="acaiestation">AçaíStation / Biblioteca Portátil</option><option value="adegadopatrao">NexApp / Adega do Homi</option><option value="universal">Extrator universal (experimental)</option>
+      </select>
+    </section>
+
+    <section class="controlCard">
+      <div class="cardTitle"><span class="cardGlyph">▣</span> Link da loja</div>
+      <input id="storeLink" class="field" type="url" placeholder="Cole o link ou use a aba atual" />
+    </section>
+
+    <section class="controlCard optionCard">
+      <div class="cardTitle"><span class="cardGlyph">▧</span> Opções de extração</div>
+      <label class="checkRow"><input id="uploadImages" type="checkbox" /><span><b>Subir imagens para Cloudinary</b><small>Processar as imagens ao finalizar a extração</small></span></label>
+    </section>
+
+
+    <footer class="footer"><span class="readyDot"></span><p id="footerStatus" class="footerStatus">Pronto para iniciar.</p><span id="footerVersion" class="footerVersion">v1.1.0</span></footer>
+  </main>
+  <script src="extrator.js"></script>
+</body>
+</html>
