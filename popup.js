@@ -1,16 +1,4 @@
-const DEFAULTS = {
-  monitoringEnabled: false,
-  autoAssign: true,
-  applyDateRange: true,
-  applyStatuses: true,
-  notify: true,
-  sound: false,
-  refreshSeconds: 30,
-  perPage: "50",
-  maxAssignmentsPerCycle: 5,
-  assignees: ["David Denis"],
-  theme: "light"
-};
+const { DEFAULTS, cleanName, uniqueNames, assignmentError } = globalThis.GhostDemandConfig;
 
 const $ = (id) => document.getElementById(id);
 let currentTab = null;
@@ -94,8 +82,17 @@ function parseAssignees(value) {
     .split(/[\r\n,;]+/)
     .map((name) => name.replace(/\s+/g, " ").trim())
     .filter(Boolean);
-  return [...new Set(names)].slice(0, 20);
+  return uniqueNames(names);
 }
+
+function renderAssignmentMode() {
+  const team = $("assignmentMode").value === "team";
+  $("teamSettings").classList.toggle("hidden", !team);
+  $("assignmentModeHint").textContent = team
+    ? "Distribui demandas entre os nomes abaixo, respeitando o limite por pessoa."
+    : "Usa diretamente ME ATRIBUIR, independente do nome do colaborador.";
+}
+$("assignmentMode").addEventListener("change", renderAssignmentMode);
 
 async function loadSettings() {
   const saved = await chrome.storage.local.get([...Object.keys(DEFAULTS), "settingsSavedAt", "ghostLastRefreshAt"]);
@@ -106,8 +103,16 @@ async function loadSettings() {
   }
   $("refreshSeconds").value = Math.min(300, Math.max(5, Number(settings.refreshSeconds) || 30));
   $("perPage").value = settings.perPage || "50";
-  $("maxAssignmentsPerCycle").value = String(settings.maxAssignmentsPerCycle ?? 5);
-  $("assignees").value = (Array.isArray(settings.assignees) && settings.assignees.length ? settings.assignees : ["David Denis"]).join("\n");
+  $("maxAssignmentsPerCycle").value = String(settings.maxAssignmentsPerCycle ?? 2);
+  const legacyNames = uniqueNames(settings.assignees);
+  $("assignees").value = legacyNames.join("\n");
+  $("assignmentMode").value = settings.assignmentMode === "team" ? "team" : "personal";
+  $("profileName").value = cleanName(settings.profileName);
+  $("profileState").textContent = cleanName(settings.profileName) ? "Perfil configurado" : "Configuração necessária";
+  $("profileHint").textContent = cleanName(settings.profileName)
+    ? "Perfil salvo neste navegador. Confira se corresponde à conta do Engine."
+    : "Informe e salve seu próprio nome antes de ativar a atribuição. Os nomes de versões antigas não identificam sua conta.";
+  renderAssignmentMode();
   $("monitorToggle").textContent = settings.monitoringEnabled ? "Pausar monitoramento" : "Ativar monitoramento";
   $("monitorToggle").classList.toggle("stop", settings.monitoringEnabled);
   $("statusDot").classList.toggle("active", settings.monitoringEnabled);
@@ -118,7 +123,8 @@ async function loadSettings() {
     : "Ainda não há registro de salvamento nesta instalação.";
 
   const tab = await getActiveTab();
-  const onTarget = Boolean(tab?.url?.startsWith("https://cw-engine-1.onrender.com/fluxo-de-trabalho/producao-de-cardapio"));
+  let onTarget = false;
+  try { const url = new URL(tab?.url); onTarget = url.origin === "https://cw-engine-1.onrender.com" && url.pathname.replace(/\/$/, "") === "/fluxo-de-trabalho/producao-de-cardapio"; } catch (_) {}
   $("connectionText").textContent = onTarget
     ? "CW Engine identificado nesta aba."
     : "Abra a fila de produção do CW Engine para monitorar.";
@@ -140,8 +146,10 @@ function readForm() {
     sound: $("sound").checked,
     refreshSeconds: Number.isFinite(refresh) ? Math.min(300, Math.max(5, refresh)) : 30,
     perPage: $("perPage").value,
-    maxAssignmentsPerCycle: Number.isFinite(maxAssignments) ? Math.max(0, Math.min(100, maxAssignments)) : 5,
-    assignees: parseAssignees($("assignees").value)
+    maxAssignmentsPerCycle: Number.isFinite(maxAssignments) ? Math.max(0, Math.min(100, maxAssignments)) : 2,
+    assignees: parseAssignees($("assignees").value),
+    profileName: cleanName($("profileName").value),
+    assignmentMode: $("assignmentMode").value
   };
 }
 
@@ -150,11 +158,19 @@ async function saveSettings(extra = {}, feedbackTarget = "feedback") {
   saving = true;
   try {
   const formSettings = readForm();
-  if (!formSettings.assignees.length) {
-    showFeedback("Informe pelo menos um responsável. David Denis pode ser usado como padrão.", true, feedbackTarget);
-    throw new Error("A lista de responsáveis está vazia.");
-  }
+  const previous = await chrome.storage.local.get(["monitoringEnabled", "profileName", "assignmentMode"]);
   const settings = { ...formSettings, ...extra, settingsSavedAt: Date.now() };
+  // Do not resume automatically when editing the account or assignment mode while monitoring.
+  if (previous.monitoringEnabled && (cleanName(previous.profileName) !== settings.profileName || previous.assignmentMode !== settings.assignmentMode)) {
+    settings.monitoringEnabled = false;
+  }
+  const willMonitor = settings.monitoringEnabled ?? Boolean(previous.monitoringEnabled);
+  const error = willMonitor && settings.autoAssign ? assignmentError(settings) : "";
+  if (error) {
+    if (!settings.profileName) showWorkspace("demands");
+    else showWorkspace("advanced");
+    throw new Error(error);
+  }
   await chrome.storage.local.set(settings);
   await loadSettings();
   return settings;
@@ -163,19 +179,19 @@ async function saveSettings(extra = {}, feedbackTarget = "feedback") {
 
 $("saveButton").addEventListener("click", async () => {
   try {
-    await saveSettings();
-    showFeedback("Configurações salvas no armazenamento local do Chrome.");
+    const result = await saveSettings();
+    showFeedback(result.monitoringEnabled === false ? "Configurações salvas. Ative o monitoramento novamente." : "Configurações salvas no armazenamento local do Chrome.");
   } catch (error) {
-    showFeedback(error.message, true);
+    showFeedback(error.message, true, $("advancedWorkspace").classList.contains("hidden") ? "feedback" : "advancedFeedback");
   }
 });
 
 $("saveAdvancedButton").addEventListener("click", async () => {
   try {
-    await saveSettings({}, "advancedFeedback");
-    showFeedback("Configurações avançadas salvas e persistidas.", false, "advancedFeedback");
+    const result = await saveSettings({}, "advancedFeedback");
+    showFeedback(result.monitoringEnabled === false ? "Configurações salvas. Ative o monitoramento novamente." : "Configurações avançadas salvas e persistidas.", false, "advancedFeedback");
   } catch (error) {
-    showFeedback(error.message, true, "advancedFeedback");
+    showFeedback(error.message, true, $("advancedWorkspace").classList.contains("hidden") ? "feedback" : "advancedFeedback");
   }
 });
 
@@ -189,9 +205,15 @@ $("monitorToggle").addEventListener("click", async () => {
   const { monitoringEnabled = false } = await chrome.storage.local.get("monitoringEnabled");
   const next = !monitoringEnabled;
   try {
-    await saveSettings({ monitoringEnabled: next });
+    if (!next) {
+      // A pause must always succeed, even with unsaved or invalid profile fields.
+      await chrome.storage.local.set({ monitoringEnabled: false });
+      await loadSettings();
+    } else {
+      await saveSettings({ monitoringEnabled: true });
+    }
   } catch (error) {
-    showFeedback(error.message, true);
+    showFeedback(error.message, true, $("advancedWorkspace").classList.contains("hidden") ? "feedback" : "advancedFeedback");
     return;
   }
   showFeedback(next ? "Monitoramento ativado e salvo. Abra ou recarregue a fila do CW Engine se necessário." : "Monitoramento pausado e salvo.");
@@ -202,7 +224,7 @@ $("scanButton").addEventListener("click", async () => {
   if (!tab?.id) return showFeedback("Nenhuma aba ativa encontrada.", true);
   try {
     const response = await chrome.tabs.sendMessage(tab.id, { type: "GHOST_SCAN_NOW" });
-    showFeedback(response?.message || "Verificação solicitada.");
+    showFeedback(response?.message || "Verificação solicitada.", response?.ok === false);
   } catch (_) {
     showFeedback("Abra a página de produção de cardápios do CW Engine.", true);
   }

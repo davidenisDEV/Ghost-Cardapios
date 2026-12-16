@@ -1,6 +1,19 @@
-# Ghosts — Ghost Cardápios 1.3.0
+# Ghosts — Ghost Cardápios 1.3.1
 
-Extensão Chrome Manifest V3 que reúne dois módulos: **monitoramento de demandas do CW Engine** e **extração de cardápios de lojas online**.
+Extensão Chrome Manifest V3 com três módulos: **monitoramento de demandas do CW Engine**, **extração de cardápios** e **macros de atendimento**.
+
+## 1.3.1 — Perfis individuais e compartilhamento
+
+- O modo Individual usa sempre o botão nativo **ME ATRIBUIR**, qualquer que seja o nome da pessoa conectada. Não depende de permissão de pesquisa de outros responsáveis.
+- Cada instalação tem seu próprio perfil e armazenamento local. Não há nome de usuário predefinido. Abra **Demandas**, informe seu nome exatamente como aparece na coluna Responsável do CW Engine, salve e ative o monitoramento.
+- Em **Avançado**, selecione Individual (padrão) ou Equipe (rodízio). No modo Equipe, confirme primeiro seu próprio nome em Demandas; somente outros responsáveis são pesquisados no seletor nativo, se sua conta tiver autorização. Sem correspondência exata, a extensão registra o erro, sem atribuir a outra pessoa no lugar.
+- Na atualização da 1.3.0, as opções salvas são preservadas. Se houver uma configuração antiga sem perfil próprio, o monitoramento com atribuição automática é pausado. A lista antiga continua salva, mas não é usada como prova da identidade da conta.
+- O limite padrão de uma instalação nova é de 2 cardápios ativos por pessoa, considerando Pendente + Em andamento na fila filtrada. Limites anteriormente salvos são preservados. Se houver paginação detectada ou a coluna Responsável não puder ser lida, a automação não tenta adivinhar a quantidade.
+- A confirmação verifica o nome exato na coluna Responsável quando a linha atualizada pode ser identificada. Se a solicitação via ME ATRIBUIR resultar em um responsável diferente do esperado, o Ghost pausa o monitoramento; confira o nome, a sessão e se outra pessoa assumiu a demanda. Se não houver confirmação visual, a atividade aparece como enviada sem confirmação.
+- Registros de falha mostram ID, destino, método e motivo. Notificações respeitam a preferência local. Não há envio automático dos históricos para a equipe.
+- Não substitua responsáveis existentes. A automação normal só processa demandas Pendentes e Livres; não muda o status. O servidor do CW Engine decide a atribuição efetiva e precisa lidar com concorrência entre contas. Uma extensão local não garante exclusividade entre navegadores.
+- O perfil é informado pelo usuário, não detectado automaticamente: não foi fornecido o HTML do menu da conta autenticada. Pause e atualize o perfil ao trocar de conta no mesmo navegador.
+- Testes 1.3.1: simulações JavaScript com DOM e armazenamento representados por fixtures cobriram inicialização, migração, atribuição individual para diferentes nomes, limite por pessoa, demanda Em andamento, demanda ocupada, ausência de perfil, fila paginada, conflito de identidade, rodízio pelo seletor e falha de pesquisa. O CW Engine autenticado não foi utilizado; valide em produção com uma demanda livre.
 
 ## Módulo Demandas (CW Engine)
 
@@ -11,8 +24,8 @@ Extensão Chrome Manifest V3 que reúne dois módulos: **monitoramento de demand
 - Configurações, tema, limite de atribuições e lista de responsáveis são salvos em `chrome.storage.local`; persistem após fechar o Chrome, desde que a extensão continue instalada com o mesmo ID/pasta.
 - Período: hoje até o próximo dia útil (segunda a sexta; fins de semana pulam para segunda-feira).
 - Status: `to_start` (Pendente) e `in_production` (Em andamento).
-- Atribuição automática somente quando o card mostra `Livre` e possui o botão `ME ATRIBUIR`.
-- Aba **Avançado** com limite de cardápios atribuídos por ciclo (1, 3, 5, 10, 20 ou sem limite) e lista de responsáveis em rodízio. `David Denis` usa o botão `ME ATRIBUIR`; outros nomes são procurados no seletor nativo de responsáveis da própria demanda.
+- Atribuição automática somente quando o card mostra `Livre` e status Pendente, com o botão `ME ATRIBUIR`.
+- Aba **Avançado** com limite de cardápios ativos por pessoa (1, 2, 3, 5, 10, 20 ou sem limite), contando Pendentes e Em andamento na fila filtrada, e modo individual/equipe. A própria conta usa o botão `ME ATRIBUIR`; outros nomes são pesquisados no seletor nativo quando o modo equipe está ativo.
 - Um nome não localizado gera registro de erro; não há fallback para atribuir a outro colaborador. Demandas já atribuídas continuam fora do escopo da automação normal.
 - Tema claro/escuro com alternância pelo ícone no cabeçalho; preferência de tema persistida.
 - Histórico local, notificações e configurações salvas no navegador.
@@ -49,9 +62,9 @@ Também é possível selecionar manualmente **Extrator universal (experimental)*
 1. Extraia o arquivo ZIP para uma pasta permanente e não mova essa pasta depois da instalação, para manter o mesmo ID da extensão e seus dados locais.
 2. Abra `chrome://extensions` no Google Chrome.
 3. Ative **Modo do desenvolvedor**.
-4. Se for instalação nova, clique em **Carregar sem compactação** e selecione a pasta `Ghost-Cardapios-1.2.0` (a pasta que contém `manifest.json`).
-5. Para atualizar a partir de uma versão anterior, carregue a pasta 1.2.0 em `chrome://extensions`. Se a versão estiver vinculada a outra pasta/ID, instale a nova pasta e refaça as preferências; não mantenha duas cópias ativas monitorando a mesma fila.
-6. Fixe a extensão na barra do Chrome para acessar as abas **Demandas** e **Extrator de cardápios**.
+4. Se for instalação nova, clique em **Carregar sem compactação** e selecione a pasta `Ghost-Cardapios-1.3.1` (a pasta que contém `manifest.json`).
+5. Para atualizar sem perder dados: pause o Ghost, exporte um backup de suas macros e substitua os arquivos dentro da mesma pasta permanente da instalação antiga (sem criar uma pasta aninhada). Em `chrome://extensions`, clique no ícone de recarregar da extensão e recarregue as abas do site. Não remova a extensão antiga antes de fazer backup; outra pasta/ID tem outro armazenamento. Nunca monitore com duas cópias ativas.
+6. Fixe a extensão na barra do Chrome. Abra Demandas, configure seu próprio nome e salve. Em Avançado, confirme o modo e o limite; volte a Demandas para ativar. Teste o Extrator e Macros normalmente.
 
 ## Permissões e privacidade
 
@@ -63,7 +76,7 @@ Também é possível selecionar manualmente **Extrator universal (experimental)*
 
 ## Validação desta entrega
 
-- JSON do Manifest V3 validado (versão 1.2.0).
+- Histórico de validação da versão 1.2.0 (manifesto, scripts e extratores):
 - `node --check` executado nos scripts JavaScript do monitor, painel e extratores.
 - Conferência dos novos controles: mínimo de refresh 5s em HTML, leitura/salvamento do painel e limite no agendador do content script.
 - Sintaxe JavaScript validada com `node --check` para scripts principais e novos extratores.
@@ -92,7 +105,11 @@ Também é possível selecionar manualmente **Extrator universal (experimental)*
 Sincroniza checkboxes pelo estado checked e clique nativo, datas por ID e eventos input/change. A URL GET continua sendo usada para aplicar filtros no servidor. Proteção contra redirecionamento repetido. Feriados não contemplados.
 
 ## 1.2.4
-Atribuição somente de demandas Pendentes e Livres, com revalidação antes do clique. Status individual nunca alterado. Opção de 2 atribuições por ciclo; com um responsável configurado, ambas destinadas a ele. Não é um teto acumulado de demandas na fila.
+Atribuição somente de demandas Pendentes e Livres, com revalidação antes do clique. Status individual nunca alterado. O limite de 2 foi posteriormente ajustado para ser por pessoa, contando Pendentes e Em andamento na fila filtrada; a 1.3.1 preserva esse comportamento.
 
 ## 1.3.0 — Ghost Macros
 Nova aba Macros. Atalhos /, edição, categorias, sugestões e backup JSON compatível com R Wolf. Dados locais persistentes, separados das demandas. Exporte o backup na extensão antiga e importe no Ghost; desative a antiga para evitar expansão duplicada. Recarregue as abas após atualizar.
+
+## DashGhost — portal de desenvolvimento
+
+O portal colaborativo está na pasta [dashghost](./dashghost/README.md), separado da extensão. Ele inclui Bugs & melhorias, notas de versão, notas da equipe e central de arquivos. A extensão continua sendo carregada pela raiz (onde está manifest.json). Relatos são armazenados separadamente, com acesso protegido por código; o repositório contém somente o código.

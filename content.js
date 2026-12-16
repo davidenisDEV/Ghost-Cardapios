@@ -1,19 +1,11 @@
 (() => {
+  // Do not refresh or assign while viewing/editing an individual demand.
+  if (location.pathname.replace(/\/$/, "") !== "/fluxo-de-trabalho/producao-de-cardapio") return;
   if (window.__ghostCardapiosLoaded) return;
   window.__ghostCardapiosLoaded = true;
 
-  const DEFAULTS = {
-    monitoringEnabled: false,
-    autoAssign: true,
-    applyDateRange: true,
-    applyStatuses: true,
-    notify: true,
-    sound: false,
-    refreshSeconds: 30,
-    perPage: "50",
-    maxAssignmentsPerCycle: 5,
-    assignees: ["David Denis"]
-  };
+  const { DEFAULTS, normalizeName, recipients, assignmentError, useSelfButton } = globalThis.GhostDemandConfig;
+  const MONITOR_KEYS = Object.keys(DEFAULTS).filter(key => key !== "theme");
 
   const PREFIX = "[Ghost Cardápios]";
   let settings = { ...DEFAULTS };
@@ -26,7 +18,6 @@
   let refreshDueAt = 0;
   let generation = 0;
   let scanRunning = false;
-  let assignmentCount = 0;
   let lastUserInteractionAt = 0;
 
   const log = (...args) => console.info(PREFIX, ...args);
@@ -121,7 +112,7 @@
     const stored = await chrome.storage.local.get(["ghostKnownFreeIds", "ghostAttempts", "ghostInitialized"]);
     knownFreeIds = new Set(Array.isArray(stored.ghostKnownFreeIds) ? stored.ghostKnownFreeIds : []);
     firstScanCompleted = Boolean(stored.ghostInitialized) || knownFreeIds.size > 0;
-    attempts = stored.ghostAttempts && typeof stored.ghostAttempts === "object" ? stored.ghostAttempts : {};
+    attempts = Object.fromEntries(Object.entries(stored.ghostAttempts || {}).filter(([, record]) => record?.at && Date.now() - record.at < 120000));
   }
 
   async function persistState() {
@@ -252,24 +243,46 @@
     return Date.now() - record.at < 120000;
   }
 
-  function normalizeName(value) {
-    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  function configuredAssignees() { return recipients(settings); }
+
+  function responsibleName(row) {
+    const table = row?.closest("table");
+    const headers = [...(table?.querySelectorAll("thead th") || [])];
+    const column = headers.findIndex(h => normalizeName(normalizedText(h)) === "responsavel");
+    const trigger = column >= 0 ? row.cells?.[column]?.querySelector('button[x-ref="trigger"]') : null;
+    const label = trigger?.querySelector("span[title]") || trigger?.querySelector("span.truncate");
+    return label?.getAttribute("title") || normalizedText(label);
   }
 
-  function configuredAssignees() {
-    const raw = Array.isArray(settings.assignees) ? settings.assignees : ["David Denis"];
-    const unique = [...new Set(raw.map((name) => String(name || "").trim()).filter(Boolean))];
-    return unique.length ? unique : ["David Denis"];
+  function findCurrentRow(demand) {
+    if (demand.row?.isConnected) return demand.row;
+    if (demand.row?.id) {
+      const replacement = document.getElementById(demand.row.id);
+      if (replacement) return replacement;
+    }
+    const reference = [...document.querySelectorAll('tr [href], tr form[action], [role="row"] [href], [role="row"] form[action]')]
+      .find(el => (el.getAttribute("href") || el.getAttribute("action") || "").match(/\/demandas\/(\d+)(?:[/?#]|$)/)?.[1] === demand.id);
+    return reference?.closest('tr, [role="row"]') || null;
   }
 
-  async function waitForElement(getter, timeoutMs = 7000) {
+  async function allowedToSubmit(demand, assigneeName, cycle) {
+    const current = { ...DEFAULTS, ...(await chrome.storage.local.get(MONITOR_KEYS)) };
+    return cycle === generation && current.monitoringEnabled && current.autoAssign &&
+      !assignmentError(current) && current.assignmentMode === settings.assignmentMode &&
+      normalizeName(current.profileName) === normalizeName(settings.profileName) &&
+      recipients(current).some(name => normalizeName(name) === normalizeName(assigneeName)) &&
+      demand.button.isConnected && !demand.button.disabled && isVisible(demand.button) &&
+      isPendingFree(demand.form);
+  }
+
+  async function waitForElement(getter, timeoutMs = 7000, message = "O seletor de responsáveis não respondeu a tempo.") {
     const started = Date.now();
     while (Date.now() - started < timeoutMs) {
       const result = getter();
       if (result) return result;
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    throw new Error("O seletor de responsáveis não respondeu a tempo.");
+    throw new Error(message);
   }
 
   function setInputValue(input, value) {
@@ -280,80 +293,106 @@
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  async function assignThroughUserPicker(demand, assigneeName) {
+  async function assignThroughUserPicker(demand, assigneeName, cycle) {
     const wrapper = demand.form.closest("[x-data]");
     const trigger = wrapper?.querySelector('button[x-ref="trigger"]');
-    if (!trigger) throw new Error("Não encontrei o seletor de responsáveis nesta demanda.");
-
+    if (!trigger) throw new Error("Seletor de responsáveis não encontrado.");
+    if (!await allowedToSubmit(demand, assigneeName, cycle)) throw new Error("Demanda não está mais livre ou monitor pausado.");
     trigger.click();
-    const pickerForm = await waitForElement(() =>
-      [...document.querySelectorAll('form[data-controller="user-select"]')]
-        .find((form) => form.isConnected && isVisible(form) && (form.getAttribute("action") || "").includes(`/demandas/${demand.id}/atualizar-contexto`))
-    );
-    const searchInput = pickerForm.querySelector('[data-user-select-target="input"]');
-    const results = pickerForm.querySelector('[data-user-select-target="results"]');
-    if (!searchInput || !results) throw new Error("O seletor de responsáveis abriu sem os campos esperados.");
+    let submitted = false;
+    try {
+      const pickerForm = await waitForElement(() =>
+        [...document.querySelectorAll('form[data-controller="user-select"]')]
+          .find(form => isVisible(form) && (form.getAttribute("action") || "").match(/\/demandas\/(\d+)\/atualizar-contexto(?:[/?#]|$)/)?.[1] === demand.id),
+        7000, "Seletor não abriu. Confira a permissão da sua conta no CW Engine."
+      );
+      const searchInput = pickerForm.querySelector('[data-user-select-target="input"]');
+      const results = pickerForm.querySelector('[data-user-select-target="results"]');
+      if (!searchInput || !results) throw new Error("O seletor abriu sem os campos de busca esperados.");
 
-    searchInput.focus();
-    setInputValue(searchInput, assigneeName);
+      searchInput.focus();
+      setInputValue(searchInput, assigneeName);
+      const target = normalizeName(assigneeName);
+      const option = await waitForElement(() => {
+        const error = pickerForm.querySelector('[data-user-select-target="error"]');
+        if (isVisible(error) && normalizedText(error)) throw new Error("O CW Engine retornou um erro na busca de responsáveis.");
+        const clickable = [...results.querySelectorAll('button, [role="option"], a')]
+          .filter(el => isVisible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true");
+        // Match the full name or an explicit child label, never a prefix of a longer name.
+        const matches = clickable.filter(el => normalizeName(normalizedText(el)) === target ||
+          [...el.querySelectorAll('[title], span, p, strong, div')].some(label =>
+            normalizeName(label.getAttribute("title") || normalizedText(label)) === target));
+        if (matches.length > 1) throw new Error("Mais de um responsável corresponde ao nome informado.");
+        return matches[0] || null;
+      }, 9000, "Responsável não encontrado. Confira o nome exato e sua permissão para atribuir.");
 
-    const target = normalizeName(assigneeName);
-    const option = await waitForElement(() => {
-      const clickable = [...results.querySelectorAll('button, [role="option"], [data-action], a, [tabindex]')]
-        .filter((element) => isVisible(element));
-      const exact = clickable.find((element) => normalizeName(normalizedText(element)) === target);
-      if (exact) return exact;
-      return clickable.find((element) => normalizeName(normalizedText(element)).startsWith(`${target} `)) || null;
-    }, 9000);
+      if (!await allowedToSubmit(demand, assigneeName, cycle)) throw new Error("Demanda não está mais livre ou monitor pausado.");
+      option.click();
+      submitted = true;
+    } finally {
+      if (!submitted) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    }
+  }
 
-    if (!settings.monitoringEnabled || !settings.autoAssign || !demand.form.isConnected || !isPendingFree(demand.form)) throw new Error("Demanda não está mais livre ou monitor pausado.");
-    option.click();
+  async function confirmAfterClick(demand, attemptTime, assigneeName, self) {
+    const end = Date.now() + 4000;
+    while (Date.now() < end) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      const row = findCurrentRow(demand);
+      const actualName = responsibleName(row);
+      const normalized = normalizeName(actualName);
+      if (!normalized || normalized === "livre") continue;
+      if (normalized === normalizeName(assigneeName)) {
+        attempts[demand.id] = { at: attemptTime, status: "confirmed", assignee: assigneeName };
+        await persistState();
+        await addHistory("Atribuição confirmada", `ID ${demand.id} · responsável: ${actualName}`, demand.id);
+        notify("Ghost Cardápios · Atribuição confirmada", `${demand.client} foi atribuído a ${actualName}.`);
+        return true;
+      }
+      // Could be another collaborator winning the race, or a mismatched account name.
+      // The site is authoritative; never substitute the actual responsible.
+      attempts[demand.id] = { at: attemptTime, status: "conflict", assignee: assigneeName };
+      await persistState();
+      await addHistory("Responsável diferente do esperado", `ID ${demand.id} · esperado: ${assigneeName} · encontrado: ${actualName}. ${self ? "Confira seu perfil e a conta conectada." : "Demanda já atribuída por outro usuário ou pelo servidor."}`, demand.id);
+      if (self) {
+        settings.monitoringEnabled = false;
+        await chrome.storage.local.set({ monitoringEnabled: false });
+        stopTimers();
+        notify("Ghost Cardápios · Confira seu perfil", "O responsável exibido não coincide com o nome configurado. Monitoramento pausado.");
+      }
+      return false;
+    }
+    attempts[demand.id] = { at: attemptTime, status: "submitted", assignee: assigneeName };
+    await persistState();
+    await addHistory("Solicitação ainda sem confirmação", `ID ${demand.id} · destino: ${assigneeName}. Confira na fila antes de tentar novamente.`, demand.id);
     return true;
   }
 
-  async function confirmAfterClick(demand, attemptTime, assigneeName) {
-    await new Promise((resolve) => setTimeout(resolve, 1800));
-    let row = demand.row;
-    if (demand.row?.id) row = document.getElementById(demand.row.id) || demand.row;
-    const text = normalizedText(row);
-    if (row?.isConnected && text.toLowerCase().includes(assigneeName.toLowerCase()) && !/\bME ATRIBUIR\b/i.test(text)) {
-      attempts[demand.id] = { at: attemptTime, status: "confirmed", client: demand.client, assignee: assigneeName };
-      await persistState();
-      await addHistory(`Demanda atribuída a ${assigneeName}`, `${demand.client} · ID interno ${demand.id}`, demand.id);
-      notify("Ghost Cardápios · Atribuição confirmada", `${demand.client} foi atribuído a ${assigneeName}.`);
-      log("Atribuição confirmada:", demand.id, assigneeName);
-      return;
-    }
-
-    attempts[demand.id] = { at: attemptTime, status: "submitted", client: demand.client, assignee: assigneeName };
-    await persistState();
-    await addHistory("Solicitação de atribuição enviada", `${demand.client} · ID ${demand.id}; responsável solicitado: ${assigneeName}. Confirme na fila se foi atualizado.`, demand.id);
-    log("Envio realizado; confirmação visual ainda não encontrada:", demand.id, assigneeName);
-  }
-
   async function assignDemand(demand, assigneeName) {
-    if (!settings.monitoringEnabled || !settings.autoAssign || isRecentlyAttempted(demand.id) || !demand.button.isConnected || !isPendingFree(demand.form)) return false;
+    const cycle = generation;
+    if (isRecentlyAttempted(demand.id) || !await allowedToSubmit(demand, assigneeName, cycle)) return false;
 
     const attemptTime = Date.now();
-    attempts[demand.id] = { at: attemptTime, status: "attempting", client: demand.client, assignee: assigneeName };
+    attempts[demand.id] = { at: attemptTime, status: "attempting", assignee: assigneeName };
     await persistState();
-    await addHistory("Demanda livre identificada", `${demand.client} · ID interno ${demand.id}; destino: ${assigneeName}.`, demand.id);
-    log("Atribuindo demanda livre:", demand.id, demand.client, "→", assigneeName);
+    const self = useSelfButton(settings, assigneeName);
+    const method = self ? "ME ATRIBUIR" : "seletor de responsáveis";
+    await addHistory("Demanda livre identificada", `ID ${demand.id} · destino: ${assigneeName} · via ${method}`, demand.id);
 
     try {
-      if (normalizeName(assigneeName) === normalizeName("David Denis")) {
-        if (!settings.monitoringEnabled || !settings.autoAssign || !demand.button.isConnected || !isPendingFree(demand.form)) return false;
+      if (self) {
+        if (!await allowedToSubmit(demand, assigneeName, cycle)) throw new Error("Demanda não está mais livre ou monitor pausado.");
         demand.button.click();
       } else {
-        await assignThroughUserPicker(demand, assigneeName);
+        await assignThroughUserPicker(demand, assigneeName, cycle);
       }
-      void confirmAfterClick(demand, attemptTime, assigneeName);
-      return true;
+      return await confirmAfterClick(demand, attemptTime, assigneeName, self);
     } catch (error) {
-      attempts[demand.id] = { at: attemptTime, status: "error", client: demand.client, assignee: assigneeName };
+      attempts[demand.id] = { at: attemptTime, status: "error", assignee: assigneeName };
       await persistState();
-      await addHistory("Falha ao tentar atribuir demanda", `${demand.client} · destino ${assigneeName} · ${error.message}`, demand.id);
-      notify("Ghost Cardápios · Erro", `Não foi possível atribuir ${demand.client} a ${assigneeName}.`);
+      const detail = `ID ${demand.id} · ${assigneeName} · via ${method}: ${error.message}`;
+      await addHistory("Falha ao tentar atribuir demanda", detail, demand.id);
+      notify("Ghost Cardápios · Erro de atribuição", detail);
       return false;
     }
   }
@@ -362,6 +401,26 @@
     if (!settings.monitoringEnabled || scanRunning) return { count: 0, assigned: 0 };
     scanRunning = true;
     try {
+      // A single assignment cycle per browser origin, even with multiple queue tabs.
+      if (navigator.locks?.request) {
+        return await navigator.locks.request("ghost-demand-monitor", { ifAvailable: true }, lock =>
+          lock ? scanQueue() : { count: 0, assigned: 0, message: "Outra aba do Ghost está verificando a fila." });
+      }
+      return await scanQueue();
+    } finally { scanRunning = false; }
+  }
+
+  async function scanQueue() {
+    if (!settings.monitoringEnabled) return { count: 0, assigned: 0 };
+    const scanGeneration = generation;
+    await loadState();
+    if (scanGeneration !== generation) return { count: 0, assigned: 0 };
+    // Never start automatic assignments without an explicitly configured personal profile.
+    const configurationError = settings.autoAssign ? assignmentError(settings) : "";
+    if (configurationError) {
+      log(configurationError);
+      return { count: 0, assigned: 0, message: configurationError };
+    }
     const demands = collectFreeDemands();
     const currentIds = demands.map((item) => item.id);
     const newlySeen = currentIds.filter((id) => !knownFreeIds.has(id));
@@ -391,18 +450,16 @@
         for (const row of table.querySelectorAll('tbody tr')) {
           const status = row.querySelector('button[x-ref="trigger"][title="Pendente"], button[x-ref="trigger"][title="Em andamento"]');
           if (!status) continue;
-          const cell = row.cells[col];
-          const trigger = cell?.querySelector('button[x-ref="trigger"]');
-          const name = normalizeName(trigger?.querySelector('span[title]')?.getAttribute('title') || normalizedText(trigger));
+          const name = normalizeName(responsibleName(row));
           if (!name) { log('Limite: responsável não identificado; atribuição pausada.'); return {count: demands.length, assigned: 0}; }
           if (counts.has(name)) counts.set(name, counts.get(name)+1);
           const id = row.querySelector('form[action*="/demandas/"]')?.getAttribute('action')?.match(/\/demandas\/(\d+)\//)?.[1] || row.id?.match(/\d+$/)?.[0];
           if (id && name !== 'livre') seen.add(id);
         }
-        // Reserve unconfirmed requests across reloads, avoiding duplicate counting where IDs are visible.
+        // Reserve recent requests across reloads, avoiding duplicate counting where IDs are visible.
         for (const [id, record] of Object.entries(attempts)) {
           const name = normalizeName(record.assignee);
-          if (!seen.has(id) && counts.has(name) && ['attempting','submitted'].includes(record.status) && Date.now()-record.at < 120000) counts.set(name, counts.get(name)+1);
+          if (!seen.has(id) && counts.has(name) && ['attempting','submitted','confirmed'].includes(record.status) && Date.now()-record.at < 120000) counts.set(name, counts.get(name)+1);
         }
         const paginated = [...document.querySelectorAll('a[href]')].some(a => { try { const u = new URL(a.href); return u.pathname === location.pathname && Number(u.searchParams.get('page')) > 1; } catch { return false; } });
         if (paginated || Number(new URL(location.href).searchParams.get('page')) > 1) { log('Limite: fila paginada; aumente a quantidade por página para contar todos os itens.'); return {count: demands.length, assigned: 0}; }
@@ -410,6 +467,7 @@
       const stored = await chrome.storage.local.get('ghostAssigneeCursor');
       let cursor = Math.max(0, Number(stored.ghostAssigneeCursor) || 0) % assignees.length;
       for (const demand of demands) {
+        if (scanGeneration !== generation || !settings.monitoringEnabled || !settings.autoAssign) break;
         if (isRecentlyAttempted(demand.id)) continue;
         let chosen = -1;
         for (let i=0;i<assignees.length;i++) { const j=(cursor+i)%assignees.length; if (counts.get(normalizeName(assignees[j])) < limit) { chosen=j; break; } }
@@ -417,13 +475,13 @@
         const name = assignees[chosen];
         const started = await assignDemand(demand, name);
         if (started) { triggered++; counts.set(normalizeName(name), counts.get(normalizeName(name))+1); cursor=(chosen+1)%assignees.length; await chrome.storage.local.set({ghostAssigneeCursor:cursor}); }
+        else break; // Do not repeat the same failure for every card in the cycle.
       }
     } else if (newlySeen.length) {
       log("Demandas livres detectadas; atribuição automática está desativada.");
     }
 
     return { count: demands.length, assigned: triggered };
-    } finally { scanRunning = false; }
   }
 
   function pageIsBusy() {
@@ -447,10 +505,10 @@
     if (!settings.monitoringEnabled) return;
     const cycle = generation;
 
-    // Protege uma interação recente, mas nunca deixa um campo/menu aberto bloquear o refresh indefinidamente.
+    // Não interrompe uma atribuição em andamento; as pesquisas têm prazo definido. Interações manuais têm adiamento limitado.
     const interactionIsRecent = Date.now() - lastUserInteractionAt < 4000;
     const maxDeferralReached = refreshDueAt > 0 && Date.now() >= refreshDueAt + 12000;
-    if ((scanRunning || (pageIsBusy() && interactionIsRecent)) && !maxDeferralReached) {
+    if (scanRunning || ((pageIsBusy() && interactionIsRecent) && !maxDeferralReached)) {
       log("Recarga adiada brevemente para não interromper uma interação recente.");
       refreshRetryTimer = setTimeout(() => { void refreshPage(); }, 1000);
       return;
@@ -481,7 +539,7 @@
   async function startMonitor() {
     const cycle = ++generation;
     stopTimers();
-    const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));
+    const stored = await chrome.storage.local.get(MONITOR_KEYS);
     if (cycle !== generation) return;
     settings = { ...DEFAULTS, ...stored };
     if (!settings.monitoringEnabled) {
@@ -500,7 +558,7 @@
 
   async function initialize() {
     await loadState();
-    settings = { ...DEFAULTS, ...(await chrome.storage.local.get(Object.keys(DEFAULTS))) };
+    settings = { ...DEFAULTS, ...(await chrome.storage.local.get(MONITOR_KEYS)) };
     const savedScroll = Number(sessionStorage.getItem("ghostScrollY"));
     if (savedScroll > 0) {
       requestAnimationFrame(() => window.scrollTo(0, savedScroll));
@@ -524,7 +582,7 @@
     if (message?.type === "GHOST_SCAN_NOW") {
       void scan().then((result) => sendResponse?.({
         ok: true,
-        message: `${result.count} demanda(s) livre(s) identificada(s); ${result.assigned} tentativa(s) de atribuição iniciada(s).`
+        message: result.message || `${result.count} demanda(s) livre(s) identificada(s); ${result.assigned} tentativa(s) de atribuição iniciada(s).`
       }));
       return true;
     }
@@ -532,7 +590,7 @@
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && Object.keys(changes).some((key) => key in DEFAULTS)) {
+    if (area === "local" && Object.keys(changes).some((key) => MONITOR_KEYS.includes(key))) {
       void startMonitor().catch(error => log("Falha no monitor:", error));
     }
   });

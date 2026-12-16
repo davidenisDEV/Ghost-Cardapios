@@ -1,25 +1,11 @@
 import { rwolfCloneDefaults } from "./macros/defaults-module.js";
-const DEFAULTS = {
-  monitoringEnabled: false,
-  autoAssign: true,
-  applyDateRange: true,
-  applyStatuses: true,
-  notify: true,
-  sound: false,
-  refreshSeconds: 30,
-  perPage: "50",
-  maxAssignmentsPerCycle: 5,
-  assignees: ["David Denis"],
-  theme: "light"
-};
+import "./demand-config.js";
+const { DEFAULTS, installationChanges } = globalThis.GhostDemandConfig;
 
 chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.local.get(Object.keys(DEFAULTS));
-  const missing = {};
-  for (const [key, value] of Object.entries(DEFAULTS)) {
-    if (current[key] === undefined) missing[key] = value;
-  }
-  if (Object.keys(missing).length) await chrome.storage.local.set(missing);
+  const changes = installationChanges(current);
+  if (Object.keys(changes).length) await chrome.storage.local.set(changes);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

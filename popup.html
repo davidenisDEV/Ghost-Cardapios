@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ghost Cardápios 1.3.0</title>
+  <title>Ghost Cardápios 1.3.1</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
       </div>
       <div class="header-meta">
         <button id="themeToggle" class="theme-toggle" type="button" aria-label="Ativar tema escuro" title="Alternar tema claro/escuro">☾</button>
-        <span class="version">1.3.0</span>
+        <span class="version">1.3.1</span>
       </div>
     </header>
 
@@ -39,13 +39,21 @@
       <button id="monitorToggle" class="primary-button" type="button">Ativar monitoramento</button>
     </section>
 
+    <section class="section profile-section">
+      <div class="section-heading"><h2>Seu perfil no CW Engine</h2><span id="profileState" class="section-note"></span></div>
+      <label class="field-label" for="profileName">Seu nome como responsável</label>
+      <input id="profileName" class="advanced-select" type="text" autocomplete="off" maxlength="120" placeholder="Nome completo no CW Engine">
+      <p class="hint">Informe o nome exato da sua conta conectada. O Ghost usa ME ATRIBUIR para a sua própria conta e esse nome para contar o limite. Ao trocar de conta, pause e atualize o perfil.</p>
+      <p id="profileHint" class="hint" role="status"></p>
+    </section>
+
     <section class="section">
       <div class="section-heading">
         <h2>Automação</h2>
         <span class="section-note">Comportamento da fila</span>
       </div>
       <label class="setting-row">
-        <span><strong>Atribuir automaticamente</strong><small>Assume somente cards com status Livre.</small></span>
+        <span><strong>Atribuir automaticamente</strong><small>Assume somente demandas Pendentes e Livres.</small></span>
         <input id="autoAssign" type="checkbox" class="switch">
       </label>
       <label class="setting-row">
@@ -140,9 +148,17 @@
         </select>
         <p class="hint">Conta Pendentes + Em andamento por pessoa na fila filtrada. Se houver paginação detectada, a atribuição é pausada até ampliar a quantidade por página.</p>
 
+        <label class="field-label" for="assignmentMode">Modo de atribuição</label>
+        <select id="assignmentMode" class="advanced-select">
+          <option value="personal">Individual — minha conta</option>
+          <option value="team">Equipe — rodízio de responsáveis</option>
+        </select>
+        <p id="assignmentModeHint" class="hint"></p>
+        <div id="teamSettings">
         <label class="field-label" for="assignees">Pessoas que podem receber demandas</label>
-        <textarea id="assignees" class="advanced-textarea" rows="4" spellcheck="false" placeholder="David Denis&#10;Nome de outro colaborador"></textarea>
-        <p class="hint">Informe um nome por linha, exatamente como aparece no CW Engine. A distribuição será feita em rodízio. David Denis usa o botão ME ATRIBUIR; outros nomes são escolhidos pelo seletor nativo de responsáveis. Se um nome não for localizado, a extensão registra o erro e não atribui a outra pessoa.</p>
+        <textarea id="assignees" class="advanced-textarea" rows="4" spellcheck="false" placeholder="Um nome por linha"></textarea>
+        <p class="hint">Informe um nome por linha, exatamente como aparece no CW Engine. Sua própria conta usa ME ATRIBUIR; os demais usam o seletor nativo, se a sua conta tiver permissão. Se um nome não for localizado, a extensão registra o erro e não escolhe outro responsável para aquela demanda.</p>
+        </div>
       </section>
 
       <section class="section">
@@ -159,6 +175,7 @@
       </footer>
     </section>
   </main>
+  <script src="demand-config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
