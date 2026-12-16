@@ -1,4 +1,4 @@
-# DashGhost — v0.1.0
+# DashGhost — v0.2.0
 
 Portal interno de avaliação do projeto Ghosts. Frontend responsivo com tema claro/escuro; API Node.js; dados compartilhados no Vercel Blob privado, com escrita condicional por ETag para evitar sobrescrever alterações concorrentes.
 
@@ -27,3 +27,22 @@ Requer Node.js 22+. Na pasta `dashghost` execute `npm test` e `npm run dev`. Abr
 
 ## Testes
 `npm test`: regras de domínio, CRUD colaborativo, papéis, links e sessão. A integração de armazenamento e autenticação na hospedagem deve passar por smoke test antes do uso profissional.
+
+
+## v0.2.0 — Histórico de acesso, exclusão e prints
+- Cada login bem-sucedido cria um registro privado (nome informado, perfil, data/hora, ID). Nenhuma senha, endereço IP ou código de acesso é armazenado. A data/hora exibida é America/Fortaleza. Refresh de uma sessão existente não é novo login.
+- Administrador: histórico de acessos paginado, status de sincronização e abertura do Google Sheets; somente o servidor autoriza a leitura. O nome é autodeclarado, não identidade verificada.
+- Administrador pode excluir um relato com confirmação; comentários e referências aos prints são removidos junto, e os Blobs associados são apagados em seguida. Se a limpeza falhar, os prints já não ficam acessíveis pela API.
+- Envie até 3 prints no novo relato, carregando arquivos ou colando Ctrl+V. O navegador reduz para JPEG (até 700 KB por imagem, dimensão inicial máxima de 1920 px); o servidor valida tamanho e formato, armazena em Blob privado e entrega exclusivamente mediante sessão e associação a um relato existente. Não inclua dados pessoais de clientes, senhas ou tokens.
+- Relatos da versão anterior permanecem compatíveis, inclusive sem anexos.
+
+### Ativar integração Google Sheets
+Destino fixo: [Ghost Data — Acessos](https://docs.google.com/spreadsheets/d/1P2ULhW2m5UK01fuDPrQZDsVqqZOiEj0DBqTIBqzyzKk/edit#gid=60012026), cabeçalho `Data | Hora (Fortaleza) | Nome informado | Perfil | ID do acesso`.
+1. No Google Cloud, habilite Google Sheets API em um projeto seu. Crie uma conta de serviço dedicada à DashGhost (sem permissões amplas de IAM, não habilite delegação de domínio).
+2. Na planilha Ghost Data, compartilhe **somente esta planilha** como Editor com o endereço `client_email` da conta de serviço. Mantenha o acesso geral restrito.
+3. Crie uma chave JSON para essa conta. Na Vercel (projeto dashghost → Settings → Environment Variables), adicione `GHOST_GOOGLE_SERVICE_ACCOUNT_JSON` como Secret de Production, com o conteúdo completo do JSON. Não envie o JSON por chat nem publique em repositório.
+4. Faça redeploy de produção. A API utiliza OAuth 2.0 server-to-server e escreve as células com RAW (sem interpretar nomes como fórmulas). Cada novo login é gravado primeiro em Blob. Se a planilha estiver indisponível ou a variável ausente, o acesso continua registrado e marcado pendente.
+5. Na DashGhost, entre como administrador, abra Histórico de acessos e clique em Sincronizar pendentes nas páginas que contêm registros não enviados. A sincronização verifica o ID já presente na planilha antes de fazer append; não execute o reenvio em duas sessões simultaneamente. Não compartilhe a planilha com membros da equipe se não deseja que vejam os acessos.
+6. Confirme que uma nova linha aparece após um login e que não há registros duplicados. Para revogar o acesso do serviço, remova sua permissão na planilha e rotacione/revogue a chave.
+
+O armazenamento privado é obrigatório para gravar o acesso e permitir o login. A integração externa é opcional até configurar as credenciais: os dados não são descartados.

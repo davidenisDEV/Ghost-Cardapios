@@ -28,3 +28,15 @@ test('access configuration and signed sessions, expiry, tampering, roles',()=>{
  const token=sessionToken(member,1000);assert.deepEqual(verify(token,1001),member);assert.equal(verify(token+'x',1001),null);assert.equal(verify(token,1000+43200001),null);assert.match(cookie(token),/HttpOnly; Secure; SameSite=Strict/);
  delete process.env.GHOST_SESSION_SECRET;assert(!configured());assert.equal(verify(token,1001),null);
 });
+
+test('only admin can delete a report, including its comments and attachment references',()=>{
+ let s=mutate(initialState(),{...issue,attachments:[{id:'image-1',name:'print.jpg'}]},member);
+ const id=s.tickets[0].id;
+ s=mutate(s,{action:'ticket.comment',id,text:'Comentário de teste'},member);
+ assert.throws(()=>mutate(s,{action:'ticket.delete',id},member),e=>e.status===403);
+ assert.equal(s.tickets[0].attachments.length,1);
+ const next=mutate(s,{action:'ticket.delete',id},admin);
+ assert.equal(next.tickets.length,0);
+ assert.equal(s.tickets.length,1);
+ assert.throws(()=>mutate(next,{action:'ticket.delete',id},admin),e=>e.status===404);
+});

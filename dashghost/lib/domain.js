@@ -25,8 +25,11 @@ export function mutate(previous,cmd,actor,clock=new Date()){
  const s=structuredClone(previous),at=clock.toISOString(),id=randomUUID();
  if(cmd.action==='ticket.create'){
   if(s.tickets.length>=600)throw new InputError('Limite da primeira versão atingido. Contate o administrador.',409);
-  const t={id,title:str(cmd.title,'Título',120),module:pick(cmd.module,modules,'Módulo'),kind:pick(cmd.kind,kinds,'Tipo'),priority:pick(cmd.priority,priorities,'Prioridade'),version:str(cmd.version||'','Versão',40,false),description:str(cmd.description,'Descrição',3000),steps:str(cmd.steps||'','Passos',2000,false),status:'Aberto',author:actor.name,createdAt:at,updatedAt:at,comments:[]};
+  const t={id,title:str(cmd.title,'Título',120),module:pick(cmd.module,modules,'Módulo'),kind:pick(cmd.kind,kinds,'Tipo'),priority:pick(cmd.priority,priorities,'Prioridade'),version:str(cmd.version||'','Versão',40,false),description:str(cmd.description,'Descrição',3000),steps:str(cmd.steps||'','Passos',2000,false),status:'Aberto',author:actor.name,createdAt:at,updatedAt:at,comments:[],attachments:Array.isArray(cmd.attachments)?cmd.attachments:[]};
   s.tickets.unshift(t);addActivity(s,actor,'Registrou: '+t.title,at);
+ }else if(cmd.action==='ticket.delete'){
+  admin(actor);const t=s.tickets.find(t=>t.id===cmd.id);if(!t)throw new InputError('Relato não encontrado.',404);
+  s.tickets=s.tickets.filter(t=>t.id!==cmd.id);addActivity(s,actor,'Excluiu um relato.',at);
  }else if(cmd.action==='ticket.status'||cmd.action==='ticket.comment'){
   const t=s.tickets.find(t=>t.id===cmd.id);if(!t)throw new InputError('Relato não encontrado.',404);
   if(cmd.action==='ticket.status'){

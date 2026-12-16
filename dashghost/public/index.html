@@ -14,9 +14,10 @@
   <h1>Bem-vindo à <span>DashGhost.</span></h1>
   <p>Entre com o código privado da equipe para acompanhar versões, reportar bugs e acessar ferramentas.</p>
   <form id="loginForm"><label>Seu nome<input name="name" required maxlength="80" placeholder="Como deseja ser identificado" autocomplete="name"></label><label>Código de acesso<input name="code" type="password" required maxlength="256" placeholder="Código enviado pelo administrador" autocomplete="current-password"></label><button class="primary full" type="submit">Entrar na DashGhost <span>→</span></button></form>
+  <p class="privacy-notice">O nome informado, o horário e o perfil serão registrados no histórico privado do administrador.</p>
   <p id="loginError" class="message" role="status"></p>
  </div>
- <footer class="login-footer">Ghosts · Desenvolvimento colaborativo <span>v0.1.0</span></footer>
+ <footer class="login-footer">Ghosts · Desenvolvimento colaborativo <span>v0.2.0</span></footer>
 </section>
 <div id="shell" class="shell hidden">
  <aside class="sidebar">
@@ -27,6 +28,7 @@
    <button data-page="bugs" class="nav-btn"><span class="nav-icon">◎</span> Bugs &amp; melhorias <b id="navCount" class="nav-count">0</b></button>
    <button data-page="releases" class="nav-btn"><span class="nav-icon">↗</span> Versões</button>
    <button data-page="notes" class="nav-btn"><span class="nav-icon">▤</span> Notas da equipe</button>
+   <div id="adminNav" class="hidden"><p class="nav-label second">ADMINISTRAÇÃO</p><button data-page="access" class="nav-btn"><span class="nav-icon">◉</span> Histórico de acessos</button></div>
    <p class="nav-label second">IMPLEMENTAÇÃO</p>
    <button data-page="files" class="nav-btn"><span class="nav-icon">⤓</span> Central de arquivos</button>
    <a class="nav-btn" href="https://github.com/davidenisDEV/Ghost-Cardapios" target="_blank" rel="noopener noreferrer"><span class="nav-icon">◇</span> Repositório GitHub <span class="external">↗</span></a>
