@@ -1,5 +1,5 @@
 import {get,put,del} from '@vercel/blob';
-import {initialState,mutate,InputError} from './domain.js';
+import {initialState,mutate,InputError,mergeShippedReleases} from './domain.js';
 import {parseImages,imagePath,imageById} from './attachments.js';
 const path='dashghost/state-v1.json';
 const options={access:'private',useCache:false};
@@ -11,7 +11,7 @@ export async function read(){
  if(result.statusCode!==200||!result.stream)throw new Error('Não foi possível ler os dados.');
  const state=await new Response(result.stream).json();
  if(!Array.isArray(state.tickets)||!Array.isArray(state.notes)||!Array.isArray(state.releases)||!Array.isArray(state.files)||!Array.isArray(state.activity))throw new Error('Formato de dados desconhecido.');
- return {state,etag:result.blob.etag};
+ return {state:mergeShippedReleases(state),etag:result.blob.etag};
 }
 export async function write(cmd,actor){
  let uploads=[];

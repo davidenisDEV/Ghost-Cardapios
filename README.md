@@ -1,35 +1,30 @@
-# Ghosts — Ghost Cardápios 1.3.1
+# Ghosts — Ghost Cardápios 1.3.2
 
 Extensão Chrome Manifest V3 com três módulos: **monitoramento de demandas do CW Engine**, **extração de cardápios** e **macros de atendimento**.
 
-## 1.3.1 — Perfis individuais e compartilhamento
+## 1.3.2 — Monitoramento somente com alertas
 
-- O modo Individual usa sempre o botão nativo **ME ATRIBUIR**, qualquer que seja o nome da pessoa conectada. Não depende de permissão de pesquisa de outros responsáveis.
-- Cada instalação tem seu próprio perfil e armazenamento local. Não há nome de usuário predefinido. Abra **Demandas**, informe seu nome exatamente como aparece na coluna Responsável do CW Engine, salve e ative o monitoramento.
-- Em **Avançado**, selecione Individual (padrão) ou Equipe (rodízio). No modo Equipe, confirme primeiro seu próprio nome em Demandas; somente outros responsáveis são pesquisados no seletor nativo, se sua conta tiver autorização. Sem correspondência exata, a extensão registra o erro, sem atribuir a outra pessoa no lugar.
-- Na atualização da 1.3.0, as opções salvas são preservadas. Se houver uma configuração antiga sem perfil próprio, o monitoramento com atribuição automática é pausado. A lista antiga continua salva, mas não é usada como prova da identidade da conta.
-- O limite padrão de uma instalação nova é de 2 cardápios ativos por pessoa, considerando Pendente + Em andamento na fila filtrada. Limites anteriormente salvos são preservados. Se houver paginação detectada ou a coluna Responsável não puder ser lida, a automação não tenta adivinhar a quantidade.
-- A confirmação verifica o nome exato na coluna Responsável quando a linha atualizada pode ser identificada. Se a solicitação via ME ATRIBUIR resultar em um responsável diferente do esperado, o Ghost pausa o monitoramento; confira o nome, a sessão e se outra pessoa assumiu a demanda. Se não houver confirmação visual, a atividade aparece como enviada sem confirmação.
-- Registros de falha mostram ID, destino, método e motivo. Notificações respeitam a preferência local. Não há envio automático dos históricos para a equipe.
-- Não substitua responsáveis existentes. A automação normal só processa demandas Pendentes e Livres; não muda o status. O servidor do CW Engine decide a atribuição efetiva e precisa lidar com concorrência entre contas. Uma extensão local não garante exclusividade entre navegadores.
-- O perfil é informado pelo usuário, não detectado automaticamente: não foi fornecido o HTML do menu da conta autenticada. Pause e atualize o perfil ao trocar de conta no mesmo navegador.
-- Testes 1.3.1: simulações JavaScript com DOM e armazenamento representados por fixtures cobriram inicialização, migração, atribuição individual para diferentes nomes, limite por pessoa, demanda Em andamento, demanda ocupada, ausência de perfil, fila paginada, conflito de identidade, rodízio pelo seletor e falha de pesquisa. O CW Engine autenticado não foi utilizado; valide em produção com uma demanda livre.
+Alteração solicitada para manter as mesmas regras de distribuição para toda a equipe.
+
+- Removidos do código os fluxos de atribuição automática individual, distribuição em rodízio, limites por responsável e pesquisa de colaboradores.
+- A versão não clica em **ME ATRIBUIR**, não abre o seletor de responsáveis e não altera o status ou responsável de uma demanda. Configurações antigas de autoatribuição são desativadas e ignoradas; não existe opção para reativá-las.
+- A notificação identifica novos cardápios com status **Pendente** e responsável **Livre**. Clique no alerta para voltar à aba original da fila, quando ela ainda estiver aberta, e atribua a demanda manualmente no CW Engine.
+- Na primeira verificação de uma nova instalação, os IDs existentes formam a referência inicial; nos ciclos seguintes, apenas IDs ainda não vistos geram alerta. IDs recentes e atividade ficam no armazenamento local. Não há notificação repetida para um ID já visto no histórico recente.
+- A identificação usa a fila atualmente visível, com os filtros configurados. Demandas fora do período, páginas não carregadas ou abas suspensas pelo Chrome podem não ser detectadas imediatamente.
+- Notificações do Windows e alerta sonoro têm controles independentes; o áudio depende das políticas do navegador.
+- Preferências de recarga, filtros, tema, histórico, Extrator e Macros preservadas. Perfil, lista de responsáveis e limite de atribuição não são mais usados.
+- Testes simulados cobrem migração de configurações antigas, ausência de ações de atribuição, alertas, deduplicação, intervalo de 5 segundos, clique na notificação e persistência do painel. A fila autenticada real do CW Engine não foi usada neste teste.
 
 ## Módulo Demandas (CW Engine)
 
 - Monitoramento com refresh completo da página em intervalo configurável (5 a 300 segundos; padrão 30). O valor de 5 segundos é aceito pelo painel e pelo agendador do content script.
-- O refresh usa `window.location.reload()` e mantém o mesmo endereço e query string, preservando os filtros já selecionados.
-- Se uma interação recente estiver ocorrendo, a recarga pode ser adiada por alguns segundos; um campo/menu aberto não bloqueia o refresh indefinidamente (limite de adiamento de 12 segundos após o horário previsto).
-- Ao retornar à tela depois de sair ou de uma sessão longa, reaplica os filtros configurados quando necessário.
-- Configurações, tema, limite de atribuições e lista de responsáveis são salvos em `chrome.storage.local`; persistem após fechar o Chrome, desde que a extensão continue instalada com o mesmo ID/pasta.
-- Período: hoje até o próximo dia útil (segunda a sexta; fins de semana pulam para segunda-feira).
-- Status: `to_start` (Pendente) e `in_production` (Em andamento).
-- Atribuição automática somente quando o card mostra `Livre` e status Pendente, com o botão `ME ATRIBUIR`.
-- Aba **Avançado** com limite de cardápios ativos por pessoa (1, 2, 3, 5, 10, 20 ou sem limite), contando Pendentes e Em andamento na fila filtrada, e modo individual/equipe. A própria conta usa o botão `ME ATRIBUIR`; outros nomes são pesquisados no seletor nativo quando o modo equipe está ativo.
-- Um nome não localizado gera registro de erro; não há fallback para atribuir a outro colaborador. Demandas já atribuídas continuam fora do escopo da automação normal.
-- Tema claro/escuro com alternância pelo ícone no cabeçalho; preferência de tema persistida.
-- Histórico local, notificações e configurações salvas no navegador.
-- **ANTI-MICA** não está ativado nesta versão; permanece como Easter egg planejado para uma próxima etapa.
+- O refresh usa `window.location.reload()` e mantém a query string, preservando os filtros já selecionados.
+- Interações manuais recentes, inclusive um clique para assumir uma demanda, recebem breve adiamento de recarga (até 12 segundos após o horário previsto). Se estiver editando ou realizando uma operação prolongada, pause o monitoramento.
+- Ao retornar à fila, reaplica os filtros configurados quando necessário.
+- Período: hoje até o próximo dia útil (segunda a sexta; feriados não contemplados).
+- Status: `to_start` (Pendente) e `in_production` (Em andamento). Em andamento e demandas já atribuídas não geram alertas de novas demandas livres.
+- Tema claro/escuro, histórico local, notificações e preferências persistidas em `chrome.storage.local`. Mantendo a mesma pasta/ID da extensão, os dados continuam disponíveis após fechar o navegador.
+- A aba **Avançado** mostra as regras de monitoramento e o último salvamento. O botão ME ATRIBUIR do sistema só é acionado pelo usuário.
 
 ## Módulo Extrator de cardápios
 
@@ -62,9 +57,9 @@ Também é possível selecionar manualmente **Extrator universal (experimental)*
 1. Extraia o arquivo ZIP para uma pasta permanente e não mova essa pasta depois da instalação, para manter o mesmo ID da extensão e seus dados locais.
 2. Abra `chrome://extensions` no Google Chrome.
 3. Ative **Modo do desenvolvedor**.
-4. Se for instalação nova, clique em **Carregar sem compactação** e selecione a pasta `Ghost-Cardapios-1.3.1` (a pasta que contém `manifest.json`).
+4. Se for instalação nova, clique em **Carregar sem compactação** e selecione a pasta `Ghost-Cardapios-1.3.2` (a pasta que contém `manifest.json`).
 5. Para atualizar sem perder dados: pause o Ghost, exporte um backup de suas macros e substitua os arquivos dentro da mesma pasta permanente da instalação antiga (sem criar uma pasta aninhada). Em `chrome://extensions`, clique no ícone de recarregar da extensão e recarregue as abas do site. Não remova a extensão antiga antes de fazer backup; outra pasta/ID tem outro armazenamento. Nunca monitore com duas cópias ativas.
-6. Fixe a extensão na barra do Chrome. Abra Demandas, configure seu próprio nome e salve. Em Avançado, confirme o modo e o limite; volte a Demandas para ativar. Teste o Extrator e Macros normalmente.
+6. Fixe a extensão na barra do Chrome. Abra Demandas, mantenha o intervalo/filtros desejados e ative o monitoramento de alertas. Assuma cardápios exclusivamente pelo botão nativo do CW Engine. Teste o Extrator e Macros normalmente.
 
 ## Permissões e privacidade
 
@@ -99,13 +94,13 @@ Também é possível selecionar manualmente **Extrator universal (experimental)*
 - Salvamento sem depender de resposta da aba; controles bloqueados até leitura inicial.
 - Agendamento antes da verificação, proteção contra ciclos concorrentes e limite por carregamento.
 - Opção de 5 itens por página e paleta roxa no extrator (scrapers preservados).
-- Atualize na mesma pasta e recarregue a extensão e a fila. Teste com atribuição desligada inicialmente. Chrome pode atrasar timers em abas inativas ou suspensas.
+- Atualize na mesma pasta e recarregue a extensão e a fila. A atribuição automática foi removida na versão 1.3.2. Chrome pode atrasar timers em abas inativas ou suspensas.
 
 ## 1.2.2 — Filtros nativos
 Sincroniza checkboxes pelo estado checked e clique nativo, datas por ID e eventos input/change. A URL GET continua sendo usada para aplicar filtros no servidor. Proteção contra redirecionamento repetido. Feriados não contemplados.
 
-## 1.2.4
-Atribuição somente de demandas Pendentes e Livres, com revalidação antes do clique. Status individual nunca alterado. O limite de 2 foi posteriormente ajustado para ser por pessoa, contando Pendentes e Em andamento na fila filtrada; a 1.3.1 preserva esse comportamento.
+## Histórico até 1.3.1
+As versões anteriores tinham atribuição automática com limite e perfis individuais/equipe. Essa funcionalidade foi descontinuada e removida na 1.3.2.
 
 ## 1.3.0 — Ghost Macros
 Nova aba Macros. Atalhos /, edição, categorias, sugestões e backup JSON compatível com R Wolf. Dados locais persistentes, separados das demandas. Exporte o backup na extensão antiga e importe no Ghost; desative a antiga para evitar expansão duplicada. Recarregue as abas após atualizar.

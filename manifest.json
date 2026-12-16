@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Ghosts | Ghost Cardápios",
   "short_name": "Ghost Cardápios",
-  "version": "1.3.1",
-  "description": "Monitor de demandas do CW Engine, distribuição configurável e extrator universal de cardápios. Macros de atendimento.",
+  "version": "1.3.2",
+  "description": "Monitor de demandas do CW Engine com alertas de novos cardápios e atribuição exclusivamente manual. Extrator universal e macros de atendimento.",
   "permissions": [
     "storage",
     "notifications",
@@ -21,7 +21,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Ghosts 1.3.1",
+    "default_title": "Ghosts 1.3.2",
     "default_popup": "popup.html",
     "default_icon": {
       "128": "icons/icon128.png"

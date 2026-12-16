@@ -1,4 +1,4 @@
-const { DEFAULTS, cleanName, uniqueNames, assignmentError } = globalThis.GhostDemandConfig;
+const { DEFAULTS } = globalThis.GhostDemandConfig;
 
 const $ = (id) => document.getElementById(id);
 let currentTab = null;
@@ -77,42 +77,15 @@ $("extractorTab").addEventListener("click", () => showWorkspace("extractor"));
 $("macrosTab").addEventListener("click", () => showWorkspace("macros"));
 $("advancedTab").addEventListener("click", () => showWorkspace("advanced"));
 
-function parseAssignees(value) {
-  const names = String(value || "")
-    .split(/[\r\n,;]+/)
-    .map((name) => name.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
-  return uniqueNames(names);
-}
-
-function renderAssignmentMode() {
-  const team = $("assignmentMode").value === "team";
-  $("teamSettings").classList.toggle("hidden", !team);
-  $("assignmentModeHint").textContent = team
-    ? "Distribui demandas entre os nomes abaixo, respeitando o limite por pessoa."
-    : "Usa diretamente ME ATRIBUIR, independente do nome do colaborador.";
-}
-$("assignmentMode").addEventListener("change", renderAssignmentMode);
-
 async function loadSettings() {
-  const saved = await chrome.storage.local.get([...Object.keys(DEFAULTS), "settingsSavedAt", "ghostLastRefreshAt"]);
+  const saved = await chrome.storage.local.get([...Object.keys(DEFAULTS), "settingsSavedAt", "ghostLastRefreshAt", "ghostLastScan"]);
   const settings = { ...DEFAULTS, ...saved };
   document.querySelector(".version").textContent = chrome.runtime.getManifest().version;
-  for (const key of ["autoAssign", "applyDateRange", "applyStatuses", "notify", "sound"]) {
+  for (const key of ["applyDateRange", "applyStatuses", "notify", "sound"]) {
     $(key).checked = Boolean(settings[key]);
   }
   $("refreshSeconds").value = Math.min(300, Math.max(5, Number(settings.refreshSeconds) || 30));
   $("perPage").value = settings.perPage || "50";
-  $("maxAssignmentsPerCycle").value = String(settings.maxAssignmentsPerCycle ?? 2);
-  const legacyNames = uniqueNames(settings.assignees);
-  $("assignees").value = legacyNames.join("\n");
-  $("assignmentMode").value = settings.assignmentMode === "team" ? "team" : "personal";
-  $("profileName").value = cleanName(settings.profileName);
-  $("profileState").textContent = cleanName(settings.profileName) ? "Perfil configurado" : "Configuração necessária";
-  $("profileHint").textContent = cleanName(settings.profileName)
-    ? "Perfil salvo neste navegador. Confira se corresponde à conta do Engine."
-    : "Informe e salve seu próprio nome antes de ativar a atribuição. Os nomes de versões antigas não identificam sua conta.";
-  renderAssignmentMode();
   $("monitorToggle").textContent = settings.monitoringEnabled ? "Pausar monitoramento" : "Ativar monitoramento";
   $("monitorToggle").classList.toggle("stop", settings.monitoringEnabled);
   $("statusDot").classList.toggle("active", settings.monitoringEnabled);
@@ -132,24 +105,22 @@ async function loadSettings() {
     const refreshed = new Date(saved.ghostLastRefreshAt).toLocaleTimeString("pt-BR");
     $("connectionText").textContent += ` Último refresh: ${refreshed}.`;
   }
+  if (saved.ghostLastScan?.at) {
+    const verified = new Date(saved.ghostLastScan.at).toLocaleTimeString("pt-BR");
+    $("connectionText").textContent += ` Última verificação: ${saved.ghostLastScan.count} livre(s) às ${verified}.`;
+  }
   await renderHistory();
 }
 
 function readForm() {
   const refresh = Number.parseInt($("refreshSeconds").value, 10);
-  const maxAssignments = Number.parseInt($("maxAssignmentsPerCycle").value, 10);
   return {
-    autoAssign: $("autoAssign").checked,
     applyDateRange: $("applyDateRange").checked,
     applyStatuses: $("applyStatuses").checked,
     notify: $("notify").checked,
     sound: $("sound").checked,
     refreshSeconds: Number.isFinite(refresh) ? Math.min(300, Math.max(5, refresh)) : 30,
-    perPage: $("perPage").value,
-    maxAssignmentsPerCycle: Number.isFinite(maxAssignments) ? Math.max(0, Math.min(100, maxAssignments)) : 2,
-    assignees: parseAssignees($("assignees").value),
-    profileName: cleanName($("profileName").value),
-    assignmentMode: $("assignmentMode").value
+    perPage: $("perPage").value
   };
 }
 
@@ -157,20 +128,7 @@ async function saveSettings(extra = {}, feedbackTarget = "feedback") {
   if (!ready || saving) throw new Error("Aguarde o carregamento ou salvamento atual.");
   saving = true;
   try {
-  const formSettings = readForm();
-  const previous = await chrome.storage.local.get(["monitoringEnabled", "profileName", "assignmentMode"]);
-  const settings = { ...formSettings, ...extra, settingsSavedAt: Date.now() };
-  // Do not resume automatically when editing the account or assignment mode while monitoring.
-  if (previous.monitoringEnabled && (cleanName(previous.profileName) !== settings.profileName || previous.assignmentMode !== settings.assignmentMode)) {
-    settings.monitoringEnabled = false;
-  }
-  const willMonitor = settings.monitoringEnabled ?? Boolean(previous.monitoringEnabled);
-  const error = willMonitor && settings.autoAssign ? assignmentError(settings) : "";
-  if (error) {
-    if (!settings.profileName) showWorkspace("demands");
-    else showWorkspace("advanced");
-    throw new Error(error);
-  }
+  const settings = { ...readForm(), ...extra, autoAssign: false, settingsSavedAt: Date.now() };
   await chrome.storage.local.set(settings);
   await loadSettings();
   return settings;
@@ -179,8 +137,8 @@ async function saveSettings(extra = {}, feedbackTarget = "feedback") {
 
 $("saveButton").addEventListener("click", async () => {
   try {
-    const result = await saveSettings();
-    showFeedback(result.monitoringEnabled === false ? "Configurações salvas. Ative o monitoramento novamente." : "Configurações salvas no armazenamento local do Chrome.");
+    await saveSettings();
+    showFeedback("Configurações salvas no armazenamento local do Chrome.");
   } catch (error) {
     showFeedback(error.message, true, $("advancedWorkspace").classList.contains("hidden") ? "feedback" : "advancedFeedback");
   }
@@ -188,8 +146,8 @@ $("saveButton").addEventListener("click", async () => {
 
 $("saveAdvancedButton").addEventListener("click", async () => {
   try {
-    const result = await saveSettings({}, "advancedFeedback");
-    showFeedback(result.monitoringEnabled === false ? "Configurações salvas. Ative o monitoramento novamente." : "Configurações avançadas salvas e persistidas.", false, "advancedFeedback");
+    await saveSettings({}, "advancedFeedback");
+    showFeedback("Configurações salvas e persistidas.", false, "advancedFeedback");
   } catch (error) {
     showFeedback(error.message, true, $("advancedWorkspace").classList.contains("hidden") ? "feedback" : "advancedFeedback");
   }
@@ -206,7 +164,7 @@ $("monitorToggle").addEventListener("click", async () => {
   const next = !monitoringEnabled;
   try {
     if (!next) {
-      // A pause must always succeed, even with unsaved or invalid profile fields.
+      // A pause must always succeed, regardless of unsaved controls.
       await chrome.storage.local.set({ monitoringEnabled: false });
       await loadSettings();
     } else {
@@ -216,7 +174,7 @@ $("monitorToggle").addEventListener("click", async () => {
     showFeedback(error.message, true, $("advancedWorkspace").classList.contains("hidden") ? "feedback" : "advancedFeedback");
     return;
   }
-  showFeedback(next ? "Monitoramento ativado e salvo. Abra ou recarregue a fila do CW Engine se necessário." : "Monitoramento pausado e salvo.");
+  showFeedback(next ? "Monitoramento de alertas ativado e salvo. Abra ou recarregue a fila do CW Engine." : "Monitoramento pausado e salvo.");
 });
 
 $("scanButton").addEventListener("click", async () => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,mutate,InputError} from '../lib/domain.js';
+import {initialState,mutate,InputError,mergeShippedReleases} from '../lib/domain.js';
 import {authenticate,sessionToken,verify,cookie,configured} from '../lib/auth.js';
 const member={name:'Pessoa de teste',role:'member'};
 const admin={name:'Admin de teste',role:'admin'};
@@ -14,7 +14,7 @@ test('member can add note but cannot publish releases or links',()=>{
  for(const action of ['release.create','file.create','file.remove'])assert.throws(()=>mutate(s,{action},member),e=>e.status===403);
 });
 test('admin can publish release, validate downloads and remove unsafe links',()=>{
- let s=mutate(initialState(),{action:'release.create',version:'1.3.2',title:'Teste',summary:'Notas fictícias'},admin);assert.equal(s.releases[0].version,'1.3.2');
+ let s=mutate(initialState(),{action:'release.create',version:'1.3.3',title:'Teste',summary:'Notas fictícias'},admin);assert.equal(s.releases[0].version,'1.3.3');
  const base={action:'file.create',title:'Documento',category:'Documento',description:'Teste',source:'Exemplo',reviewed:true};
  assert.throws(()=>mutate(s,{...base,url:'javascript:alert(1)'},admin),InputError);assert.throws(()=>mutate(s,{...base,url:'https://example.com/a',reviewed:false},admin),InputError);
  s=mutate(s,{...base,url:'https://example.com/a'},admin);assert.equal(s.files.length,1);s=mutate(s,{action:'file.remove',id:s.files[0].id},admin);assert.equal(s.files.length,0);
@@ -39,4 +39,11 @@ test('only admin can delete a report, including its comments and attachment refe
  assert.equal(next.tickets.length,0);
  assert.equal(s.tickets.length,1);
  assert.throws(()=>mutate(next,{action:'ticket.delete',id},admin),e=>e.status===404);
+});
+
+test('official 1.3.2 release is visible in new and preexisting workspaces without overwriting tickets or duplicating notes',()=>{
+ const fresh=initialState();assert.equal(fresh.releases[0].version,'1.3.2');
+ const before={...fresh,revision:12,releases:fresh.releases.filter(r=>r.version!=='1.3.2'),tickets:[{id:'existing-report'}],notes:[{id:'existing-note'}]};
+ const merged=mergeShippedReleases(before);
+ assert.equal(merged.releases[0].version,'1.3.2');assert.equal(merged.revision,12);assert.deepEqual(merged.tickets,before.tickets);assert.deepEqual(merged.notes,before.notes);assert.equal(mergeShippedReleases(merged),merged);assert.equal(before.releases.length,2);
 });

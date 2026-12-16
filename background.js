@@ -3,17 +3,31 @@ import "./demand-config.js";
 const { DEFAULTS, installationChanges } = globalThis.GhostDemandConfig;
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const current = await chrome.storage.local.get(Object.keys(DEFAULTS));
+  const current = await chrome.storage.local.get([...Object.keys(DEFAULTS), "autoAssign"]);
   const changes = installationChanges(current);
   if (Object.keys(changes).length) await chrome.storage.local.set(changes);
 });
 
+function isDemandQueue(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    return url.origin === "https://cw-engine-1.onrender.com" &&
+      url.pathname.replace(/\/$/, "") === "/fluxo-de-trabalho/producao-de-cardapio";
+  } catch (_) { return false; }
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "GHOST_NOTIFY") {
-    chrome.notifications.create(`ghost-${Date.now()}`, {
+    const tabId = sender?.tab?.id;
+    if (!Number.isInteger(tabId) || !isDemandQueue(sender?.url || sender?.tab?.url)) {
+      sendResponse?.({ ok: false });
+      return false;
+    }
+    chrome.notifications.create(`ghost-demand-${tabId}-${crypto.randomUUID()}`, {
       type: "basic", iconUrl: "icons/icon128.png",
-      title: message.title || "Ghost Cardápios 1.0",
-      message: message.message || "Uma atualização foi identificada.", priority: 1
+      title: String(message.title || "Ghost Cardápios · Nova demanda").slice(0, 100),
+      message: String(message.message || "Uma demanda livre foi identificada.").slice(0, 240),
+      priority: 1
     }, () => void chrome.runtime.lastError);
     sendResponse?.({ ok: true });
     return true;
@@ -22,6 +36,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse?.({ ok: true });
     return true;
   }
+});
+
+// Clicking an alert only returns the user to the existing queue tab.
+// It never submits a form, changes the responsible person or changes a status.
+chrome.notifications.onClicked.addListener(async notificationId => {
+  const match = /^ghost-demand-(\d+)-[0-9a-f-]+$/i.exec(notificationId);
+  if (!match) return;
+  try {
+    const tab = await chrome.tabs.get(Number(match[1]));
+    if (!isDemandQueue(tab?.url)) return;
+    await chrome.tabs.update(tab.id, { active: true });
+    if (Number.isInteger(tab.windowId)) await chrome.windows.update(tab.windowId, { focused: true });
+    await chrome.notifications.clear(notificationId);
+  } catch (_) { /* The original tab may have been closed. */ }
 });
 
 // Zesto: POST JSON to the public storefront endpoints, restricted to the active Zesto tab.

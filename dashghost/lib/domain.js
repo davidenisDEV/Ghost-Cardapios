@@ -4,11 +4,18 @@ export const statuses = ['Aberto','Em análise','Em correção','Em teste','Reso
 export const priorities = ['Baixa','Média','Alta','Crítica'];
 export const kinds = ['Bug','Melhoria','Informação'];
 export class InputError extends Error { constructor(message,status=400){super(message);this.status=status;} }
+const shippedRelease = Object.freeze({id:'v132',version:'1.3.2',date:'2026-12-16',title:'Monitoramento com atribuição manual',summary:'A atribuição automática individual e em equipe foi removida para manter a distribuição justa de demandas. O Ghost continua recarregando a fila, filtrando e alertando sobre novos cardápios Pendentes e Livres. Ao clicar na notificação, volte à fila e assuma manualmente. Extrator, Macros, tema e preferências preservados. Testes simulados aprovados; validação no CW Engine real pendente.',author:'Ghosts',createdAt:'2026-12-16T19:03:03Z'});
+// A published extension release must also appear for existing workspaces.
+export function mergeShippedReleases(state){
+ if(state.releases.some(r=>r.version===shippedRelease.version))return state;
+ const releases=[{...shippedRelease},...state.releases].sort((a,b)=>String(b.createdAt||b.date||'').localeCompare(String(a.createdAt||a.date||'')));
+ return {...state,releases};
+}
 export function initialState(){
- return {revision:0,tickets:[],notes:[],releases:[
+ return mergeShippedReleases({revision:0,tickets:[],notes:[],releases:[
   {id:'v131',version:'1.3.1',date:'2026-12-16',title:'Compatibilidade multiusuário',summary:'Perfil individual, botão ME ATRIBUIR para a própria conta, limite de demandas por pessoa e diagnóstico de erros. Testes simulados aprovados; validação em contas reais em andamento.',author:'Ghosts',createdAt:'2026-12-16T12:00:00Z'},
   {id:'v130',version:'1.3.0',date:'2026-12-09',title:'Ghost Macros',summary:'Nova tela de macros de atendimento, grupos, atalhos e importação/exportação JSON. Integração com Demandas e Extrator.',author:'Ghosts',createdAt:'2026-12-09T12:00:00Z'}
- ],files:[],activity:[]};
+ ],files:[],activity:[]});
 }
 function str(v,label,max=200,required=true){
  if(typeof v!=='string') throw new InputError(label+' inválido.');
