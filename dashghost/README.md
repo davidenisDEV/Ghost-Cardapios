@@ -6,7 +6,7 @@ Portal interno de avaliação do projeto Ghosts. Frontend responsivo com tema cl
 - Visão geral com contagens reais e atividade recente.
 - Relatos de bug, melhoria ou informação, módulo, versão, prioridade, descrição e reprodução. Alteração de status com histórico e comentários.
 - Notas da equipe e histórico de versões. Administrador pode publicar notas de lançamento e cadastrar/retirar referências de download.
-- Central de arquivos: referências HTTPS com origem, compatibilidade, hash SHA-256 opcional e confirmação de revisão. POS-58 e POS-80 permanecem indisponíveis até receber os instaladores aprovados. Nenhum driver genérico foi fabricado, hospedado ou validado nesta versão.
+- Central de arquivos: referências HTTPS com origem, compatibilidade, hash SHA-256 opcional e confirmação de revisão. POS-58 e POS-80: o instalador fornecido POS Printer Driver Setup V7.11.exe foi registrado como recebido, mas não publicado. A checagem estática encontrou o SHA-1 Authenticode calculado divergente do digest incorporado na assinatura; a compatibilidade e a cadeia de confiança ainda não foram verificadas. SHA-256 do arquivo recebido: d33c2368e8b95f75b1bc3a8dcd35997082fc62757242d1f639c482696629c069. Não executar ou redistribuir antes de confirmar a origem e assinatura em ambiente seguro. Nenhum driver binário foi hospedado nesta versão.
 - Sem coleta automática de dados da extensão. Não registre tokens, senhas, dados de clientes, capturas identificáveis ou informações confidenciais.
 
 ## Controle de acesso
