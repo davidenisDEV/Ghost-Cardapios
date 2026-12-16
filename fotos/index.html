@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ghost Fotos</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="brand" href="../popup.html"><img src="../icons/icon128.png" alt=""><span>GHOST <b>FOTOS</b></span></a><div class="header-right"><span id="version">1.4.0</span><button id="theme" class="ghost-button" aria-label="Alternar tema">☀</button></div></header>
+<main>
+<section class="intro"><h1>Fotos prontas para importar.</h1><p>Extraia as imagens de um RAR e organize tudo em uma nova pasta. PNG e JPEG originais são preservados.</p></section>
+<div class="layout">
+<section class="panel upload-panel">
+  <h2>Arquivo de origem</h2>
+  <label id="dropzone" class="dropzone" for="file"><span class="upload-icon" aria-hidden="true">↑</span><strong>Arraste o seu arquivo .rar aqui</strong><span>ou clique para selecionar</span><span class="limit">RAR único · até 200 MB</span></label>
+  <input type="file" id="file" accept=".rar,application/vnd.rar,application/x-rar-compressed" class="visually-hidden">
+  <div id="selected" class="selected" hidden><strong id="fileName"></strong><span id="fileSize"></span></div>
+  <details><summary>Arquivo protegido por senha?</summary><label class="field">Senha do RAR <input type="password" id="password" autocomplete="off" placeholder="Informe a senha, se necessário"></label></details>
+  <div class="note"><strong>Processamento local</strong><span>As imagens não são enviadas para um servidor.</span></div>
+</section>
+<section class="panel settings">
+  <h2>Configurar saída</h2>
+  <label class="field">Nome da nova pasta<input id="folder" type="text" maxlength="100" placeholder="Nome automático a partir do RAR"></label>
+  <div class="field">Pasta de destino
+    <div class="destination"><div><strong id="destinationName">Downloads / Ghost-Fotos</strong><span id="destinationHint">Uma subpasta será criada automaticamente.</span></div><button id="chooseFolder" class="secondary">Escolher local</button></div>
+    <button id="resetFolder" class="text-button" hidden>Usar Downloads</button>
+  </div>
+  <label class="field">Converter outros formatos para<select id="format"><option value="jpeg">JPEG (.jpeg)</option><option value="png">PNG (.png)</option></select></label>
+  <label id="qualityField" class="field">Qualidade JPEG <span id="qualityValue">92%</span><input type="range" id="quality" min="60" max="100" value="92"></label>
+  <label class="check"><input type="checkbox" id="auto" checked> Converter automaticamente ao soltar</label>
+  <p class="small">PNG, JPEG e JPG são copiados sem perda; JPG recebe a extensão .jpeg. Outros formatos são convertidos, com nomes repetidos renomeados.</p>
+  <button class="primary" id="start" disabled>Extrair e organizar fotos</button>
+  <button class="secondary cancel" id="cancel" hidden>Cancelar processamento</button>
+</section>
+</div>
+<section class="panel results">
+<div class="results-head"><div><h2>Resultado</h2><p id="status" role="status" aria-live="polite">Aguardando arquivo.</p></div><button class="secondary" id="openFolder" hidden>Mostrar arquivos</button></div>
+<progress id="progress" max="1" value="0"></progress>
+<div class="stats"><div><span>Copiadas</span><strong id="copied">0</strong></div><div><span>Convertidas</span><strong id="converted">0</strong></div><div><span>Não processadas</span><strong id="failed">0</strong></div><div><span>Outros arquivos</span><strong id="skipped">0</strong></div></div>
+<p id="output" class="small"></p>
+<ul id="log" aria-label="Detalhes por arquivo"></ul>
+</section>
+<footer>Compatíveis: PNG, JPG, JPEG, WebP, AVIF, GIF, BMP, ICO e TIFF. GIF/TIFF com vários quadros ou páginas: somente a primeira imagem. HEIC, RAW e RAR em múltiplos volumes não são suportados.</footer>
+</main>
+<script src="vendor/tiff/pako_inflate.min.js"></script><script src="vendor/tiff/UTIF.js"></script><script type="module" src="main.mjs"></script>
+</body></html>

@@ -1,6 +1,18 @@
-# Ghosts — Ghost Cardápios 1.3.2
+# Ghosts — Ghost Cardápios 1.4.0
 
-Extensão Chrome Manifest V3 com três módulos: **monitoramento de demandas do CW Engine**, **extração de cardápios** e **macros de atendimento**.
+Extensão Chrome Manifest V3 com quatro módulos: **monitoramento de demandas do CW Engine**, **extração de cardápios**, **macros de atendimento** e **Ghost Fotos**.
+
+## 1.4.0 — Ghost Fotos
+
+Abra a aba **Fotos** no Ghost para abrir o conversor em uma nova aba. Escolha o local de destino (ou use Downloads/Ghost-Fotos), o nome da nova pasta e o formato dos arquivos que precisam de conversão. Então arraste um RAR ou selecione o arquivo. Desmarque a conversão automática caso queira alterar as opções após selecionar o RAR.
+
+- PNG e JPEG/JPG identificados pela assinatura do arquivo são copiados byte por byte, sem recodificação; JPG vira .jpeg. O formato selecionado vale somente para as demais imagens.
+- WebP, AVIF, GIF, BMP, ICO e TIFF podem ser convertidos para PNG ou JPEG; GIF/TIFF usam o primeiro quadro/página. Para JPEG, transparência recebe fundo branco. A qualidade é configurável.
+- Selecione a pasta onde será criada a nova subpasta pelo seletor nativo do Chrome. Caso indisponível, a extensão salva os arquivos individualmente em uma pasta exclusiva dentro de Downloads/Ghost-Fotos (sem criar ZIP ou RAR). Configurações do navegador podem solicitar confirmação de downloads.
+- Subpastas do RAR são reunidas em uma só pasta; nomes duplicados recebem sufixos e arquivos existentes não são substituídos.
+- Senha opcional, RAR único até 200 MB e 3.000 entradas, até 700 MB descompactados, 64 MB por imagem e limite de 60 megapixels para conversões. RAR multipartes, HEIC/RAW e outros formatos não reconhecidos não são convertidos. Detalhes de falhas aparecem na tela; em corrupção do arquivo, a extração pode parar e preservar resultados parciais.
+- O decodificador local não envia fotos ao servidor. As preferências de qualidade, formato e automação são salvas localmente; o acesso a uma pasta precisa ser concedido pelo usuário a cada nova aba.
+- Módulos Demandas (somente alertas), Extrator e Macros permanecem disponíveis.
 
 ## 1.3.2 — Monitoramento somente com alertas
 
@@ -57,7 +69,7 @@ Também é possível selecionar manualmente **Extrator universal (experimental)*
 1. Extraia o arquivo ZIP para uma pasta permanente e não mova essa pasta depois da instalação, para manter o mesmo ID da extensão e seus dados locais.
 2. Abra `chrome://extensions` no Google Chrome.
 3. Ative **Modo do desenvolvedor**.
-4. Se for instalação nova, clique em **Carregar sem compactação** e selecione a pasta `Ghost-Cardapios-1.3.2` (a pasta que contém `manifest.json`).
+4. Se for instalação nova, clique em **Carregar sem compactação** e selecione a pasta `Ghost-Cardapios-1.4.0` (a pasta que contém `manifest.json`).
 5. Para atualizar sem perder dados: pause o Ghost, exporte um backup de suas macros e substitua os arquivos dentro da mesma pasta permanente da instalação antiga (sem criar uma pasta aninhada). Em `chrome://extensions`, clique no ícone de recarregar da extensão e recarregue as abas do site. Não remova a extensão antiga antes de fazer backup; outra pasta/ID tem outro armazenamento. Nunca monitore com duas cópias ativas.
 6. Fixe a extensão na barra do Chrome. Abra Demandas, mantenha o intervalo/filtros desejados e ative o monitoramento de alertas. Assuma cardápios exclusivamente pelo botão nativo do CW Engine. Teste o Extrator e Macros normalmente.
 

@@ -1,14 +1,16 @@
 import {randomUUID} from 'node:crypto';
-export const modules = ['Demandas','Extrator','Macros','DashGhost','Central de arquivos','Outro'];
+export const modules = ['Demandas','Extrator','Macros','Fotos','DashGhost','Central de arquivos','Outro'];
 export const statuses = ['Aberto','Em análise','Em correção','Em teste','Resolvido'];
 export const priorities = ['Baixa','Média','Alta','Crítica'];
 export const kinds = ['Bug','Melhoria','Informação'];
 export class InputError extends Error { constructor(message,status=400){super(message);this.status=status;} }
 const shippedRelease = Object.freeze({id:'v132',version:'1.3.2',date:'2026-12-16',title:'Monitoramento com atribuição manual',summary:'A atribuição automática individual e em equipe foi removida para manter a distribuição justa de demandas. O Ghost continua recarregando a fila, filtrando e alertando sobre novos cardápios Pendentes e Livres. Ao clicar na notificação, volte à fila e assuma manualmente. Extrator, Macros, tema e preferências preservados. Testes simulados aprovados; validação no CW Engine real pendente.',author:'Ghosts',createdAt:'2026-12-16T19:03:03Z'});
+const photoRelease = Object.freeze({id:'v140',version:'1.4.0',date:'2026-12-16',title:'Ghost Fotos — RAR e conversão de imagens',summary:'Novo módulo Fotos: arraste um RAR, escolha a pasta de destino, nome e formato de saída. PNG e JPEG/JPG existentes são copiados sem recodificar; outros formatos compatíveis são convertidos em PNG ou JPEG. Os arquivos são salvos separadamente em uma nova pasta, com relatório de erros e nomes duplicados protegidos. Processamento local, sem upload. Demandas permanece somente com alertas; Extrator e Macros preservados.',author:'Ghosts',createdAt:'2026-12-16T20:34:00Z'});
 // A published extension release must also appear for existing workspaces.
 export function mergeShippedReleases(state){
- if(state.releases.some(r=>r.version===shippedRelease.version))return state;
- const releases=[{...shippedRelease},...state.releases].sort((a,b)=>String(b.createdAt||b.date||'').localeCompare(String(a.createdAt||a.date||'')));
+ const missing=[photoRelease,shippedRelease].filter(release=>!state.releases.some(r=>r.version===release.version));
+ if(!missing.length)return state;
+ const releases=[...missing.map(r=>({...r})),...state.releases].sort((a,b)=>String(b.createdAt||b.date||'').localeCompare(String(a.createdAt||a.date||'')));
  return {...state,releases};
 }
 export function initialState(){

@@ -41,9 +41,9 @@ test('only admin can delete a report, including its comments and attachment refe
  assert.throws(()=>mutate(next,{action:'ticket.delete',id},admin),e=>e.status===404);
 });
 
-test('official 1.3.2 release is visible in new and preexisting workspaces without overwriting tickets or duplicating notes',()=>{
- const fresh=initialState();assert.equal(fresh.releases[0].version,'1.3.2');
- const before={...fresh,revision:12,releases:fresh.releases.filter(r=>r.version!=='1.3.2'),tickets:[{id:'existing-report'}],notes:[{id:'existing-note'}]};
+test('official 1.4.0 and 1.3.2 releases is visible in new and preexisting workspaces without overwriting tickets or duplicating notes',()=>{
+ const fresh=initialState();assert.equal(fresh.releases[0].version,'1.4.0');
+ const before={...fresh,revision:12,releases:fresh.releases.filter(r=>!['1.4.0','1.3.2'].includes(r.version)),tickets:[{id:'existing-report'}],notes:[{id:'existing-note'}]};
  const merged=mergeShippedReleases(before);
- assert.equal(merged.releases[0].version,'1.3.2');assert.equal(merged.revision,12);assert.deepEqual(merged.tickets,before.tickets);assert.deepEqual(merged.notes,before.notes);assert.equal(mergeShippedReleases(merged),merged);assert.equal(before.releases.length,2);
+ assert.equal(merged.releases[0].version,'1.4.0');assert.equal(merged.revision,12);assert.deepEqual(merged.tickets,before.tickets);assert.deepEqual(merged.notes,before.notes);assert.equal(mergeShippedReleases(merged),merged);assert.equal(before.releases.length,2);
 });

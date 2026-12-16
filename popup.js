@@ -75,6 +75,7 @@ function showWorkspace(workspace) {
 $("demandsTab").addEventListener("click", () => showWorkspace("demands"));
 $("extractorTab").addEventListener("click", () => showWorkspace("extractor"));
 $("macrosTab").addEventListener("click", () => showWorkspace("macros"));
+$("photosTab").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("fotos/index.html") }));
 $("advancedTab").addEventListener("click", () => showWorkspace("advanced"));
 
 async function loadSettings() {
